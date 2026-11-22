@@ -1,0 +1,16 @@
+{
+ "lmx5-decode.json": "4c57754fb379b64f1cff78dcc0a3cf827bbee0d35e1a9a7e7c641dd498fd6aad",
+ "lmx5-ops.json": "c5dff1764f5e9588e4b895ca9883066aba1648afb85e3ee97dff731f6a6ed8ca",
+ "lmx3-to-lmx5.json": "3b112cd5f340bca4385c2fa1ded407a50e0492cf3bed7df85ac8a902c110a041",
+ "lmx5-to-lmx3.json": "0cbbd86efa8196f220b3f5a86c28fbeefe3331b233bab0f4b5b11707dc357b8c",
+ "native-to-lmx5.json": "ab8f7ccf1f90f1717d691afcc2e53d44025bf58c08585666674cd906330cf6f3",
+ "spacing.json": "167c736f8785b4235f74fbec58c69e40e0474099f76c5c22d1138f4edf08627e",
+ "generator": {
+  "script_sha256": "865141feac6be1a050db2205d20a8356baa6e1dad92c4ced990c6697d66f54bc",
+  "model_sha256": "5cba9c757344f19de0d9ad4b81e3ff7cf03644ca013deb9c23a7c18b4b1f17a4",
+  "patgen_sha256": "15784a539d642e523338f937430cd9a1d77e10cb0d45350774cc8f254cfef2ee",
+  "layout": "ER1",
+  "marker": "LMX5",
+  "note": "synthetic patterns only; parts, steps, bars and parameters are 0-based"
+ }
+}

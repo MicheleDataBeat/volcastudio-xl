@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from .patterns import Pattern, PATTERN_PROFILE, SLOT_COUNT, bank_to_json, blank_pattern, save_bank
-from .pattern_format import convert_native, validate_lmx2, validate_lmx3, set_microtiming, microtiming as read_microtiming
+from .patterns import Pattern, LMX3_PROFILE, LMX5_PROFILE, LMX6_PROFILE, SLOT_COUNT, bank_to_json, blank_pattern, save_bank
+from .pattern_format import convert_native, validate_lmx2, validate_lmx3, validate_lmx5, validate_lmx6, set_microtiming, microtiming as read_microtiming
 from .pattern_conversion import convert_pattern
 
 MICRO_OFFSETS = (0x26, 0x27, 0x38, 0x3a, 0x3c, 0x3d, 0x3e, 0x3f)
@@ -22,9 +22,10 @@ LUMON_MAGIC_OFFSET = 0xa20
 MICRO_VALID_OFFSET = 0xa30
 CATALOG_FORMAT = 'volcastudio-groove-catalog'
 CATALOG_PATH = Path(__file__).with_name('data') / 'grooves-xl.json'
-# Groove templates write only the timing fields, identical in both formats:
-# LMX2 (internal tools) and LMX3, the DataBeat OS 1.0 pattern format.
-GROOVE_FORMATS = ('lumon-xl', PATTERN_PROFILE)
+# Groove templates write only the timing fields, identical in every format:
+# LMX2 (internal tools), LMX3 (DataBeat OS 1.0), LMX5 (backend only) and LMX6
+# (the DataBeat OS 1.1 pattern format, the one the editions offer).
+GROOVE_FORMATS = ('lumon-xl', LMX3_PROFILE, LMX5_PROFILE, LMX6_PROFILE)
 MAX_CATALOG_BYTES = 2 * 1024 * 1024
 _ID = re.compile(r'[A-Z][A-Z0-9_]{0,95}\Z')
 
@@ -119,7 +120,7 @@ class Catalog:
 
 def _require_format(firmware):
     if firmware not in GROOVE_FORMATS:
-        raise ValueError('Groove templates need the DataBeat OS 1.0 pattern format')
+        raise ValueError('Groove templates need the DataBeat OS 1.1 pattern format')
 
 
 def load_catalog(path=None, firmware='lumon-xl'):
@@ -239,6 +240,10 @@ def _validate_pattern(pattern, firmware=None):
         validate_lmx2(pattern)
     elif pattern.firmware == 'lumon-xl-internal':
         validate_lmx3(pattern)
+    elif pattern.firmware == LMX5_PROFILE:
+        validate_lmx5(pattern)
+    elif pattern.firmware == LMX6_PROFILE:
+        validate_lmx6(pattern)
     elif pattern.firmware == 'unsupported':
         raise ValueError('Unsupported legacy pattern format')
     else:
@@ -264,7 +269,7 @@ def _initialized(pattern, firmware):
     output = convert_native(pattern)  # native → LMX2 packing, exact
     if firmware == 'lumon-xl':
         return output
-    output, issues = convert_pattern(output, firmware)  # LMX2 → LMX3, exact or refused
+    output, issues = convert_pattern(output, firmware)  # LMX2 → LMX3 (→ LMX5 → LMX6), exact or refused
     if issues:
         raise ValueError(issues[0]['message'])
     return output

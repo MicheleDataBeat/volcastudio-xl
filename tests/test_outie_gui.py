@@ -215,7 +215,7 @@ class OutieGuiTests(unittest.TestCase):
             cfg=Config(p/'config',p/'data',p/'state',p/'cache',p/'packs',p/'syro')
             window=Studio(cfg,discover_devices=False)
             try:
-                window.bank=[blank_pattern('lumon-xl-internal',2),blank_pattern('lumon-xl-internal')]
+                window.bank=[blank_pattern('databeat-os-1.1-lmx6',2),blank_pattern('databeat-os-1.1-lmx6')]
                 buttons={b.text():b for b in window.findChildren(QPushButton)}
                 def invoke(operation): return operation(SimpleNamespace(confirm=lambda _:False),'sd:99')
                 with patch.object(window,'device_job',side_effect=invoke), patch('volcastudio.outie_pattern_actions.transfer_patterns') as transfer, patch('PySide6.QtWidgets.QInputDialog.getItem',return_value=('10',True)):
@@ -448,10 +448,10 @@ class OutieGuiTests(unittest.TestCase):
                     p = Path(tmp)
                     config = Config(p/'config', p/'data', p/'state', p/'cache', p/'packs', p/'syro')
                     window = Studio(config, discover_devices=False)
-                    window.groove_firmware.setCurrentIndex(window.groove_firmware.findData('lumon-xl-internal'))
-                    self.assertEqual(window.firmware_target.currentData(), 'lumon-xl-internal')
+                    window.groove_firmware.setCurrentIndex(window.groove_firmware.findData('databeat-os-1.1-lmx6'))
+                    self.assertEqual(window.firmware_target.currentData(), 'databeat-os-1.1-lmx6')
                     if not reset:
-                        window.set_bank([blank_pattern('lumon-xl-internal', i) for i in range(10)])
+                        window.set_bank([blank_pattern('databeat-os-1.1-lmx6', i) for i in range(10)])
                     window.reset_groove.setChecked(reset)
                     window.pattern_slots.setText('')
                     for slot in slots:
@@ -473,7 +473,7 @@ class OutieGuiTests(unittest.TestCase):
                     with patch.object(window, 'device_job', side_effect=lambda op: op(SimpleNamespace(confirm=lambda _: False), 'sd:2')), \
                          patch('volcastudio.pattern_transfer.transfer_patterns') as send:
                         window.send_grooves()
-                        self.assertEqual(send.call_args.args[:3], (tuple(saved), config, 'lumon-xl-internal'))
+                        self.assertEqual(send.call_args.args[:3], (tuple(saved), config, 'databeat-os-1.1-lmx6'))
                         self.assertEqual(send.call_args.kwargs['target'], 'sd:2')
                         self.assertFalse(send.call_args.kwargs['confirm_callback']({}))
                     window.groove_memories[slots[0]].setChecked(False)
@@ -560,11 +560,11 @@ class OutieGuiTests(unittest.TestCase):
             config = Config(p/'config', p/'data', p/'state', p/'cache', p/'packs', p/'syro')
             with patch('volcastudio.desktop_audio.output_devices', return_value=[]), patch('volcastudio.desktop_audio.play') as play:
                 window = Studio(config)
-                self.assertEqual(window.tabs.count(), 4)
+                self.assertEqual(window.tabs.count(), 5)  # 05 / Manual (PIANO-STUDIO 6.1)
                 self.assertEqual(len(window.groove_combos), 10)
                 self.assertEqual(window.firmware_target.count(), 1)
                 self.assertTrue(window.firmware_target.isEnabled())
-                self.assertEqual(window.firmware_target.currentData(), 'lumon-xl-internal')
+                self.assertEqual(window.firmware_target.currentData(), 'databeat-os-1.1-lmx6')
                 self.assertEqual((len(window.catalog.templates), len(window.catalog.profiles)), (270, 217))
                 self.assertIsNone(window.outputs.currentData())
                 window.pattern_slots.setText('2,4')
@@ -584,7 +584,7 @@ class OutieGuiTests(unittest.TestCase):
             config = Config(p/'config', p/'data', p/'state', p/'cache', p/'packs', p/'syro')
             with patch('volcastudio.desktop_audio.output_devices', return_value=[]):
                 window = Studio(config)
-                window.firmware_target.setCurrentIndex(window.firmware_target.findData('lumon-xl-internal'))
+                window.firmware_target.setCurrentIndex(window.firmware_target.findData('databeat-os-1.1-lmx6'))
                 template = next(t for t in window.catalog.templates if max(map(abs, t.microtiming)) > 7)
                 combo = window.groove_combos[0]
                 combo.setCurrentIndex(combo.findData(template.id))

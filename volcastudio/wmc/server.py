@@ -576,7 +576,7 @@ class Handler(BaseHTTPRequestHandler):
     def r_banks(self, query):
         from ..patterns import FIRMWARE_LABELS
         return self.json({'banks': self.ws().bank_files(), 'bank': self.ws().describe_bank(),
-                          'profiles': FIRMWARE_LABELS})
+                          'profiles': FIRMWARE_LABELS, 'factory_names': self.ws().factory_names()})
 
     def r_bank_open(self, query):
         self.idle_guard()
@@ -664,6 +664,44 @@ class Handler(BaseHTTPRequestHandler):
         self.idle_guard()
         length = self.checked_length(MAX_RECORDING)
         return self.json(self.ws().decode_recording(self.body.read(length), self.header_text('X-WMC-Name')))
+
+    # conversion to the DataBeat OS 1.1 pattern format (shared backend: bank_conversion)
+    def r_conversion_preview(self, query):
+        return self.json(self.ws().conversion_preview())
+
+    def r_convert(self, query):
+        self.idle_guard()
+        return self.json(self.ws().convert_bank(self.body_json()))
+
+    def r_factory(self, query):
+        self.idle_guard()
+        body = self.body_json()
+        return self.json(self.ws().factory_patterns(body.get('name'), body.get('factory_set')))
+
+    def r_factory_upload(self, query):
+        from ..browser_conversion import parse_factory_set
+        self.idle_guard()
+        bank = query.get('bank', '')
+        factory_set = parse_factory_set(query.get('factory_set'))  # the user's set, before reading the upload
+        self.ws().new_bank_path(bank)  # refuse a bad or existing name before reading the upload
+        suffix = Path(self.header_text('X-WMC-Name', 'korg-updater')).suffix.lower()
+        with upload_file(self.body, self.checked_length(MAX_FIRMWARE), MAX_FIRMWARE,
+                         suffix if suffix in ('.zip', '.wav') else '') as path:
+            return self.json(self.ws().factory_patterns(bank, factory_set, path))
+
+    # manual
+    # manual (lang: a language of the manual, English when absent; any other value is refused)
+    def r_manual(self, query):
+        from ..browser_manual import listing
+        return self.json(listing(self.ws().manual_root, query.get('lang')))
+
+    def r_manual_chapter(self, query):
+        from ..browser_manual import page
+        return self.json(page(query.get('file'), self.ws().manual_root, query.get('lang')))
+
+    def r_manual_search(self, query):
+        from ..browser_manual import search
+        return self.json(search(query.get('q', ''), self.ws().manual_root, query.get('lang')))
 
     # grooves
     def r_catalog(self, query):
@@ -796,6 +834,13 @@ ROUTES = {
     ('POST', '/api/patterns/export-signals'): Handler.r_patterns_export_signals,
     ('POST', '/api/patterns/backup'): Handler.r_backup,
     ('PUT', '/api/patterns/decode'): Handler.r_decode,
+    ('POST', '/api/patterns/conversion-preview'): Handler.r_conversion_preview,
+    ('POST', '/api/patterns/convert'): Handler.r_convert,
+    ('POST', '/api/patterns/factory'): Handler.r_factory,
+    ('PUT', '/api/patterns/factory'): Handler.r_factory_upload,
+    ('GET', '/api/manual'): Handler.r_manual,
+    ('GET', '/api/manual/chapter'): Handler.r_manual_chapter,
+    ('GET', '/api/manual/search'): Handler.r_manual_search,
     ('GET', '/api/grooves'): Handler.r_catalog,
     ('GET', '/api/grooves/template'): Handler.r_template,
     ('POST', '/api/grooves/plan'): Handler.r_grooves_plan,

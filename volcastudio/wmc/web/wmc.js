@@ -436,7 +436,7 @@
     for (const section of $$('.space')) section.hidden = section.id !== `space-${space}`;
     document.title = `${$(`#space-${space}`).dataset.title} · VolcaStudio XL Browser App`;
     try { sessionStorage.setItem('wmc-space', space); } catch (e) { /* ignore */ }
-    const loaders = { commons: loadKits, memory: loadBanks, movement: loadMovement, firmware: loadFirmware, connections: loadDevices };
+    const loaders = { commons: loadKits, memory: loadBanks, movement: loadMovement, firmware: loadFirmware, connections: loadDevices, guide: loadManual };
     if (loaders[space]) attempt(loaders[space]);
   }
   $$('.spaces button').forEach((b) => b.addEventListener('click', () => go(b.dataset.space)));
@@ -1105,10 +1105,12 @@
   async function loadBanks() {
     const revision = bankViewRevision;
     const request = ++bankListingRequest;
-    const { banks, bank } = await get('/api/patterns');
+    const { banks, bank, factory_names: factoryNames } = await get('/api/patterns');
     // A navigation listing may finish after an upload/open/reset. Never
     // replace that newer bank with the listing's earlier snapshot.
     if (revision !== bankViewRevision || request !== bankListingRequest) return;
+    factory.names = factoryNames || {};
+    factorySetChanged();
     const select = $('#bank-select');
     select.replaceChildren(...(banks.length ? banks.map((b) => h('option', { value: b.path }, `${b.name}${b.format ? ' · ' + b.format : ''}`)) : [h('option', { value: '' }, 'No saved banks yet')]));
     showBank(bank);
@@ -1116,6 +1118,7 @@
   function showBank(bank) {
     bankViewRevision += 1;
     S.bank = bank;
+    conversionBankChanged(bank);
     if (groove.saved) grooveChanged();
     $('#bank-label').textContent = bank.loaded ? `· ${bank.label}` : '';
     const view = $('#bank-view');
@@ -1172,7 +1175,7 @@
   }));
   $('#bank-reset').addEventListener('click', () => attempt(async () => {
     showBank(await post('/api/patterns/reset', { slots: $('#reset-slots').value, firmware: patternFirmware() }));
-    minute('Neutral patterns in the DataBeat OS 1.0 pattern format created offline. Nothing was saved or sent yet.');
+    minute('Neutral patterns in the DataBeat OS 1.1 pattern format created offline. Nothing was saved or sent yet.');
   }));
   $('#bank-save').addEventListener('click', () => attempt(async () => {
     const result = await post('/api/patterns/save', { name: $('#bank-name').value });
@@ -1223,6 +1226,163 @@
       const result = await api('PUT', '/api/patterns/decode', file, { headers: { 'X-WMC-Name': q(name) } });
       minute(`Decoded ${file.name} into ${result.name}.`, 'good');
       await loadBanks();
+    });
+  });
+
+  // ------------------------------------------------------------------ conversion (DataBeat OS 1.1)
+  // The helper's shared backend decides sources, statuses, problems and the spacings
+  // offered. The page never picks a spacing: every selector starts empty.
+  const conversion = { review: null, bankKey: null };
+  // Korg factory patterns: the page never picks the set (set 1 or set 2); the
+  // name field gets the helper's free name for the set the user chose.
+  const factory = { names: {}, suggested: '' };
+  const bankKey = (bank) => (bank && bank.loaded ? JSON.stringify(bank.patterns.map((p) => [p.slot, p.sha256])) : '');
+  const memoryName = (slot) => (slot === null ? 'Current snapshot' : `Memory ${slot + 1}`);
+  function conversionBankChanged(bank) {
+    const key = bankKey(bank);
+    if (key === conversion.bankKey) return;
+    conversion.bankKey = key;
+    clearConversion(bank && bank.loaded ? 'Review the loaded bank to see what converts.' : 'No bank loaded.');
+  }
+  function clearConversion(message) {
+    conversion.review = null;
+    $('#convert-table tbody').replaceChildren(h('tr', {}, h('td', { colspan: 4, class: 'hint' }, message)));
+    $('#convert-run').disabled = true;
+    $('#convert-summary').textContent = '';
+  }
+  // The backend's words for the user (issue.text), without the memory: the row already names it.
+  const issueList = (issues) => (issues.length ? h('ul', { class: 'issues' }, ...issues.map((issue) => h('li', {}, issue.text || issue.message || issue.kind))) : null);
+  function spacingSelect(choice) {
+    const select = h('select', { 'aria-label': `${memoryName(choice.slot)}, part ${choice.part}: spacing instead of ${choice.current}`,
+      dataset: { slot: choice.slot === null ? 'current' : String(choice.slot), part: String(choice.part) } },
+      h('option', { value: '' }, 'Choose a spacing…'), ...choice.options.map((option) => h('option', { value: option }, option)));
+    select.value = '';
+    return h('label', { class: 'spacing-choice' }, `Part ${choice.part}: ${choice.current} →`, select);
+  }
+  // review status (begin): as in the Desktop App (bank_conversion.plan_status and count_line), a memory waiting for
+  // a choice is ready once every listed part has the user's spacing, and waits again when a choice is cleared. The
+  // words are the helper's (review.status_words).
+  const choiceKey = (slot, part) => `${slot === null ? 'current' : slot}:${part}`;
+  function reviewStatus(memory, chosen) {
+    return memory.status === 'needs_choice' && memory.choices.every((c) => chosen[choiceKey(c.slot, c.part)]) ? 'ready' : memory.status;
+  }
+  function reviewCountLine(review, chosen) {
+    const statuses = review.memories.map((m) => reviewStatus(m, chosen));
+    const count = (...wanted) => statuses.filter((status) => wanted.includes(status)).length;
+    const ready = count('ready');
+    return `${ready} ${ready === 1 ? 'memory' : 'memories'} will be converted. Waiting for a choice: ${count('needs_choice')}. `
+      + `Refused: ${count('refused')}. Already in the format or empty: ${count('already_latest', 'empty')}.`;
+  }
+  // review status (end)
+  function followChoices() {
+    const review = conversion.review;
+    if (!review) return;
+    const chosen = {};
+    for (const select of $$('#convert-table select')) {
+      if (select.value !== '') chosen[`${select.dataset.slot}:${select.dataset.part}`] = select.value;
+    }
+    $$('#convert-table tbody tr').forEach((row, index) => {
+      const status = reviewStatus(review.memories[index], chosen);
+      row.dataset.status = status;
+      row.querySelector('.status').textContent = review.status_words[status] || status;
+    });
+    $('#convert-summary').textContent = reviewCountLine(review, chosen);
+    $('#convert-run').disabled = !review.memories.some((m) => reviewStatus(m, chosen) === 'ready');
+  }
+  function showReview(review) {
+    conversion.review = review;
+    $('#convert-table tbody').replaceChildren(...review.memories.map((m) => h('tr', { class: m.status === 'refused' ? 'conflict' : '', dataset: { status: m.status } },
+      h('th', { scope: 'row' }, m.memory), h('td', {}, m.source_label), h('td', { class: 'status' }, m.status_label),
+      h('td', {}, issueList(m.issues), ...m.choices.map(spacingSelect)))));
+    if (!$('#convert-name').value.trim()) $('#convert-name').value = review.suggested_name;
+    followChoices();
+  }
+  // A spacing chosen or cleared: the row's status, the count line and Convert follow at once.
+  $('#convert-table').addEventListener('change', (event) => { if (event.target.matches('select')) followChoices(); });
+  function showConversionResult(result) {
+    conversion.review = null;
+    $('#convert-run').disabled = true;
+    $('#convert-table tbody').replaceChildren(...result.results.map((r) => h('tr', { class: r.status === 'converted' ? '' : r.status === 'unchanged' ? '' : 'conflict', dataset: { status: r.status } },
+      h('th', { scope: 'row' }, r.memory), h('td', {}, r.source_label), h('td', {}, r.status_label), h('td', {}, issueList(r.issues)))));
+    const counts = result.counts || {};
+    const parts = [`${counts.converted || 0} converted`, `${counts.unchanged || 0} kept as they were`];
+    if (counts.skipped_needs_choice) parts.push(`${counts.skipped_needs_choice} waiting for a spacing`);
+    if (counts.refused) parts.push(`${counts.refused} cannot be converted exactly (reasons listed)`);
+    $('#convert-summary').textContent = (result.written ? `Saved ${result.name}: ` : `${result.message} `) + parts.join(', ') + '.';
+    $('#convert-summary').classList.toggle('bad', !result.written);
+  }
+  const chosenSpacings = () => $$('#convert-table select').filter((select) => select.value !== '').map((select) => ({
+    slot: select.dataset.slot === 'current' ? null : Number(select.dataset.slot), part: Number(select.dataset.part), spacing: select.value }));
+  $('#convert-review').addEventListener('click', () => attempt(async () => {
+    const review = await post('/api/patterns/conversion-preview');
+    conversion.bankKey = bankKey(S.bank);
+    showReview(review);
+    minute(`Reviewed ${review.label} for the DataBeat OS 1.1 pattern format. Nothing was changed.`);
+  }));
+  $('#convert-run').addEventListener('click', () => attempt(async () => {
+    if (!conversion.review) return;
+    const name = $('#convert-name').value.trim();
+    if (!name) { $('#convert-name').focus(); notify('Name the new bank', 'Use lowercase letters, digits, dots, dashes or underscores. Banks are never overwritten.'); return; }
+    const result = await post('/api/patterns/convert', { name, fingerprint: conversion.review.fingerprint, choices: chosenSpacings() });
+    if (result.written) {
+      showBank(result.bank);
+      conversion.bankKey = bankKey(result.bank);
+      $('#convert-name').value = '';
+      minute(`Converted bank saved as ${result.name}; the original file is unchanged. It is open in Memory.`, 'good');
+      loadBanks();
+    } else {
+      minute(result.message);
+    }
+    showConversionResult(result);
+  }));
+  function factorySet() {
+    const value = $('#factory-set').value;
+    return value === '1' || value === '2' ? Number(value) : null;
+  }
+  function factorySetChanged() {
+    const chosen = factorySet();
+    $('#factory-archive').disabled = chosen === null;
+    $('#factory-upload').setAttribute('aria-disabled', chosen === null ? 'true' : 'false');
+    const input = $('#factory-name');
+    const previous = factory.suggested;
+    factory.suggested = chosen === null ? '' : (factory.names[String(chosen)] || '');
+    // Keep a name the user typed; replace only an empty field or the previous suggestion.
+    if (!input.value.trim() || input.value.trim() === previous) input.value = factory.suggested;
+  }
+  function factorySetChosen() {
+    const chosen = factorySet();
+    if (chosen === null) { $('#factory-set').focus(); notify('Choose a set first', 'The Korg 1.42 updater holds two sets of ten factory patterns. Choose set 1 or set 2, then rebuild.'); }
+    return chosen;
+  }
+  function factoryName() {
+    const name = $('#factory-name').value.trim();
+    if (!name) { $('#factory-name').focus(); notify('Name the new bank', 'Use lowercase letters, digits, dots, dashes or underscores. Banks are never overwritten.'); }
+    return name;
+  }
+  function factoryDone(result) {
+    showBank(result.bank);
+    $('#factory-name').value = '';
+    minute(`${result.set_label} rebuilt as ${result.name}: ${result.memories} memories in the DataBeat OS 1.1 pattern format.`, 'good');
+    loadBanks();
+  }
+  $('#factory-set').addEventListener('change', factorySetChanged);
+  $('#factory-archive').addEventListener('click', () => attempt(async () => {
+    const chosen = factorySetChosen();
+    if (chosen === null) return;
+    const name = factoryName();
+    if (name) factoryDone(await post('/api/patterns/factory', { name, factory_set: chosen }));
+  }));
+  // Without a chosen set the file chooser does not open: the page says to choose a set first.
+  $('#factory-upload').addEventListener('click', (event) => { if (factorySetChosen() === null) event.preventDefault(); });
+  $('#factory-upload').addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    attempt(async () => {
+      const chosen = factorySetChosen();
+      if (chosen === null) return;
+      const name = factoryName();
+      if (name) factoryDone(await api('PUT', `/api/patterns/factory?bank=${q(name)}&factory_set=${chosen}`, file, { headers: { 'X-WMC-Name': q(file.name) } }));
     });
   });
 
@@ -1401,7 +1561,7 @@
     list.replaceChildren(...(entries.length ? entries.map((entry, i) => {
       const row = h('div', { class: 'item', role: 'option', tabindex: '-1', 'aria-selected': firmwarePick === entry.id ? 'true' : 'false' },
         h('span', { class: 'slot' }, entry.installable ? (entry.experimental ? 'EXP' : 'OK') : 'ARC'),
-        h('span', { class: 'name' }, `${entry.name} ${entry.version}`, h('span', { class: 'group' }, entry.status)),
+        h('span', { class: 'name' }, entry.label || `${entry.name} ${entry.version}`),
         h('span', { class: 'meta' }, entry.sha256.slice(0, 10)));
       row.addEventListener('click', () => { firmwarePick = entry.id; loadFirmwareDetail(); });
       return row;
@@ -1411,12 +1571,8 @@
   function loadFirmwareDetail() {
     const entry = S.firmware.find((e) => e.id === firmwarePick);
     $$('#firmware-list .item').forEach((row, i) => row.setAttribute('aria-selected', S.firmware[i] && S.firmware[i].id === firmwarePick ? 'true' : 'false'));
-    $('#firmware-detail').textContent = entry ? [
-      `${entry.name} ${entry.version}`,
-      `Status: ${entry.status}${entry.installable ? '' : ' — archive only, cannot be installed'}${entry.experimental ? ' — experimental' : ''}`,
-      `Hardware tested: ${entry.hardware_tested ? 'yes' : 'no'}`,
-      `SHA-256: ${entry.sha256}`, `Duration: ${entry.seconds.toFixed(1)} s`,
-      `Provenance: ${typeof entry.provenance === 'string' ? entry.provenance : JSON.stringify(entry.provenance)}`].join('\n') : 'Select an archived image.';
+    // The plain lines of firmware.plain_words, as in the Desktop App: no status token, identifier or path.
+    $('#firmware-detail').textContent = entry ? (entry.details || [entry.label || `${entry.name} ${entry.version}`]).join('\n') : 'Select an archived image.';
     $('#firmware-send').disabled = !(entry && entry.installable && !entry.experimental);
   }
   $('#firmware-refresh').addEventListener('click', () => attempt(loadFirmware));
@@ -1517,6 +1673,143 @@
   setInterval(() => { if (!session.closed && session.token) post('/api/heartbeat').catch(() => {}); }, 20000);
   addEventListener('pagehide', () => { if (session.token && !session.closed) navigator.sendBeacon('/api/bye', new Blob([session.token], { type: 'text/plain' })); });
 
+  // ------------------------------------------------------------------ manual
+  // Chapters come rendered from the helper (the shared manual renderer). They are
+  // copied element by element into the page: only text and simple formatting.
+  // Language of the chapters: the reader's last choice on the switch (kept in this browser, as
+  // the motion setting is), otherwise Italian when the browser language starts with "it",
+  // otherwise English. A language this manual does not have falls back to English.
+  const MANUAL_LANGUAGE_KEY = 'volcastudio-manual-language';
+  // request counts the chapter requests (the latest one wins); opening is the chapter being opened, if any.
+  const manualState = { parts: [], topics: {}, file: null, language: null, languages: [], request: 0, opening: null };
+  function preferredManualLanguage() {
+    try { const saved = localStorage.getItem(MANUAL_LANGUAGE_KEY); if (saved) return saved; } catch (e) { /* storage blocked */ }
+    return String(navigator.language || '').toLowerCase().startsWith('it') ? 'it' : 'en';
+  }
+  const manualLanguage = () => manualState.language || 'en';
+  const MANUAL_TAGS = new Set(['H1', 'H2', 'H3', 'P', 'UL', 'OL', 'LI', 'PRE', 'CODE', 'STRONG', 'EM', 'A', 'DIV', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
+  function manualNodes(html) {
+    const parsed = new DOMParser().parseFromString(`<!doctype html><body>${html}</body>`, 'text/html');
+    const copy = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) return [document.createTextNode(node.textContent)];
+      if (node.nodeType !== Node.ELEMENT_NODE) return [];
+      const children = Array.from(node.childNodes).flatMap(copy);
+      if (!MANUAL_TAGS.has(node.tagName)) return children;
+      const el = document.createElement(node.tagName.toLowerCase());
+      if (/^H[1-3]$/.test(node.tagName) && node.id.startsWith('manual-')) el.id = node.id;
+      if (node.tagName === 'DIV') { el.className = 'manual-table'; el.tabIndex = 0; }
+      if (node.tagName === 'A') {
+        const href = node.getAttribute('href') || '';
+        if (href.startsWith('#manual/')) { el.setAttribute('href', href); el.dataset.manual = href.slice(8); }
+        else if (/^https:\/\/[^/]/.test(href)) { el.setAttribute('href', href); el.target = '_blank'; el.rel = 'noopener noreferrer'; }
+        else return children;
+      }
+      el.append(...children);
+      return [el];
+    };
+    return Array.from(parsed.body.childNodes).flatMap(copy);
+  }
+  function drawManualIndex(parts, emptyText) {
+    const nodes = parts.flatMap((part) => [h('h4', {}, part.part || 'Chapters'),
+      h('ol', {}, ...part.chapters.map((c) => h('li', {}, h('button', { type: 'button', dataset: { file: c.file }, 'aria-current': c.file === manualState.file ? 'page' : null,
+        onclick: () => attempt(() => openChapter(c.file)) }, c.title))))]);
+    $('#manual-index').replaceChildren(...(nodes.length ? nodes : [h('p', { class: 'hint' }, emptyText || 'No chapters.')]));
+  }
+  function drawManualLanguages() {
+    const offered = new Set(manualState.languages.map((item) => item.code));
+    $$('input[name="manual-language"]').forEach((input) => {
+      input.disabled = !offered.has(input.value);
+      input.checked = input.value === manualLanguage();
+    });
+    $('#manual-index').lang = manualLanguage();
+    $('#manual-text').lang = manualLanguage();
+  }
+  async function loadManualIndex(wanted = manualState.language || preferredManualLanguage()) {
+    // The listing without a language is the English one; it names every language the manual has.
+    if (!manualState.languages.length) manualState.languages = (await get('/api/manual')).languages;
+    const language = manualState.languages.some((item) => item.code === wanted) ? wanted : 'en';
+    const { parts, topics, languages } = await get(`/api/manual?lang=${q(language)}`);
+    manualState.language = language;
+    manualState.languages = languages;
+    manualState.parts = parts;
+    manualState.topics = topics;
+    $$('[data-manual-topic]').forEach((button) => { button.hidden = !topics[button.dataset.manualTopic]; });
+    drawManualLanguages();
+    drawManualIndex(parts);
+  }
+  async function setManualLanguage(code) {
+    if (code === manualState.language) return;
+    try { localStorage.setItem(MANUAL_LANGUAGE_KEY, code); } catch (e) { /* storage blocked */ }
+    const file = manualState.file;
+    manualState.file = null;   // the same file name, in the other language
+    await loadManualIndex(code);
+    const chapters = manualState.parts.flatMap((part) => part.chapters);
+    const shown = chapters.find((c) => c.file === file) || chapters[0];
+    if (shown) await openChapter(shown.file, '', false);
+    if ($('#manual-search').value.trim()) runManualSearch();
+  }
+  $$('input[name="manual-language"]').forEach((input) => input.addEventListener('change', () => {
+    if (input.checked) attempt(() => setManualLanguage(input.value));
+  }));
+  async function loadManual() {
+    if (!manualState.parts.length) await loadManualIndex();
+    const first = manualState.parts.length && manualState.parts[0].chapters[0];
+    // A chapter already shown or being opened (a section's "? Manual") wins over the first chapter.
+    if (!manualState.file && !manualState.opening && first) await openChapter(first.file, '', false);
+  }
+  async function openChapter(file, anchor = '', focus = true) {
+    // The latest request wins: the answer to an older request is dropped, whichever arrives last.
+    const request = ++manualState.request;
+    manualState.opening = file;
+    try {
+      if (file !== manualState.file) {
+        const chapter = await get(`/api/manual/chapter?file=${q(file)}&lang=${q(manualLanguage())}`);
+        if (request !== manualState.request) return;
+        manualState.file = chapter.file;
+        $('#manual-text').replaceChildren(...manualNodes(chapter.html));
+        $$('#manual-index [data-file]').forEach((b) => (b.dataset.file === chapter.file ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+      }
+      const target = anchor ? document.getElementById('manual-' + anchor) : null;
+      if (target) target.scrollIntoView({ block: 'start' });
+      else $('#manual-text').scrollTop = 0;
+      if (focus) $('#manual-text').focus({ preventScroll: true });
+    } finally {
+      if (request === manualState.request) manualState.opening = null;
+    }
+  }
+  $('#manual-text').addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-manual]');
+    if (!link) return;
+    event.preventDefault();
+    const address = link.dataset.manual;
+    const cut = address.indexOf('/');
+    attempt(() => openChapter(cut < 0 ? address : address.slice(0, cut), cut < 0 ? '' : address.slice(cut + 1)));
+  });
+  let manualSearchTimer = null;
+  function runManualSearch() {
+    clearTimeout(manualSearchTimer);
+    manualSearchTimer = setTimeout(() => attempt(async () => {
+      const query = $('#manual-search').value.trim();
+      const language = manualLanguage();
+      if (!query) { drawManualIndex(manualState.parts); return; }
+      const { chapters } = await get(`/api/manual/search?q=${q(query)}&lang=${q(language)}`);
+      if (query !== $('#manual-search').value.trim() || language !== manualLanguage()) return;
+      const parts = [];
+      for (const c of chapters) {
+        if (!parts.length || parts[parts.length - 1].part !== c.part) parts.push({ part: c.part, chapters: [] });
+        parts[parts.length - 1].chapters.push(c);
+      }
+      drawManualIndex(parts, `No chapter contains “${query}”.`);
+    }), 200);
+  }
+  $('#manual-search').addEventListener('input', runManualSearch);
+  $$('[data-manual-topic]').forEach((button) => button.addEventListener('click', () => {
+    const file = manualState.topics[button.dataset.manualTopic];
+    if (!file) return;
+    go('guide');
+    attempt(() => openChapter(file));
+  }));
+
   // ------------------------------------------------------------------ start
   async function start() {
     document.querySelectorAll('[data-pixel]').forEach((el) => el.append(pixel(el.dataset.pixel)));
@@ -1557,6 +1850,7 @@
     await attempt(async () => setDraft(await get('/api/draft')));
     await attempt(() => loadLibraries());
     await attempt(() => loadDevices());
+    await loadManualIndex().catch(() => { /* reported when the Guide & manual space opens */ });
     minute('Welcome. Choose samples in Gathering or open a saved kit in Commons.');
     let space = 'gathering';
     try { space = sessionStorage.getItem('wmc-space') || space; } catch (e) { /* ignore */ }

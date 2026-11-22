@@ -1,6 +1,6 @@
 # Groove templates
 
-The groove editor targets the **DataBeat OS 1.0 pattern format** in the Desktop
+The groove editor targets the **DataBeat OS 1.1 pattern format** in the Desktop
 App and the Browser App. The catalog ships with both apps and is shared with
 the community under the MIT License (only quantized timing values; no audio,
 MIDI or groove files). It offers 217 timing profiles and 270 named
@@ -20,12 +20,14 @@ assigned parts. Notes, sample IDs, all Predictability selections, packed motion,
 bar filtering, echo, ratchet, slicing, loop, scales and other data remain intact.
 It requires a local copy of every selected memory. A new backup is optional.
 
-A native (stock) pattern takes the DataBeat OS 1.0 pattern format exactly when
+A native (stock) pattern takes the DataBeat OS 1.1 pattern format exactly when
 it is saved with a groove; apart from the format itself, only its timing bytes
 change. A memory in another
-extension format is refused: grooves never convert formats.
+extension format is refused: grooves never convert formats. Convert a bank from
+DataBeat OS 1.0 first (see [converting your patterns](../volcastudio/data/manual/a05-converting-patterns.md)),
+then apply grooves to the new bank.
 
-**Reset + groove** starts with neutral empty patterns in the DataBeat OS 1.0
+**Reset + groove** starts with neutral empty patterns in the DataBeat OS 1.1
 pattern format, then applies the chosen templates. It needs no bank or backup.
 If originals are available, the rollback file retains only actual source data;
 missing memories are not represented as invented backups.

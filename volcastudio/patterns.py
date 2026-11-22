@@ -20,12 +20,26 @@ SYSEX_HEADER = bytes.fromhex('f0 42 30 00 01 2d')
 BANK_FORMAT = 'volcastudio-pattern-bank'
 MAX_BANK_BYTES = 256 * 1024
 DEFAULT_CONTROLS = bytes([127, 64, 64, 0, 127, 64, 0, 127, 0, 127, 127])
-# Storage and wire tokens of the two extension formats, by marker.
-FIRMWARE_FORMATS = {'lumon-xl': b'LMX2', 'lumon-xl-internal': b'LMX3'}
-# The pattern format of DataBeat OS 1.0 (marker LMX3), the only profile that
-# VolcaStudio XL offers. LMX2 stays readable for the internal tools.
-PATTERN_PROFILE = 'lumon-xl-internal'
-FIRMWARE_LABELS = {PATTERN_PROFILE: 'DataBeat OS 1.0 pattern format'}
+# The LMX5 pattern format (Echo on/off and Ratchet hits per step, sixteen-bar
+# filter, new Echo spacing table). Never offered by the public editions; LMX5
+# memories are converted to LMX6.
+LMX5_PROFILE = 'databeat-os-1.1'
+# The pattern format of DataBeat OS 1.1 (marker LMX6: seven Echo states per
+# step, a second Echo spacing per part). LMX5 memories are converted to it, never back.
+LMX6_PROFILE = 'databeat-os-1.1-lmx6'
+# The pattern format of DataBeat OS 1.0 (marker LMX3). VolcaStudio XL opens and
+# converts it to LMX6; it no longer offers it for restore, reset or grooves.
+LMX3_PROFILE = 'lumon-xl-internal'
+# Storage and wire tokens of the extension formats, by marker.
+FIRMWARE_FORMATS = {'lumon-xl': b'LMX2', LMX3_PROFILE: b'LMX3', LMX5_PROFILE: b'LMX5',
+                    LMX6_PROFILE: b'LMX6'}
+# The pattern format of DataBeat OS 1.1 (marker LMX6), the only profile that
+# VolcaStudio XL offers for restore, reset and grooves. LMX2, LMX3 and LMX5 stay
+# readable and are converted to it (bank_conversion).
+PATTERN_PROFILE = LMX6_PROFILE
+FIRMWARE_LABELS = {PATTERN_PROFILE: 'DataBeat OS 1.1 pattern format'}
+# Bars of each profile's bar filter: LMX2 four, LMX3 eight (repeated), LMX5 and LMX6 sixteen.
+FILTER_BARS = {'lumon-xl': 4, LMX3_PROFILE: 8, LMX5_PROFILE: 16, LMX6_PROFILE: 16}
 
 
 @dataclass(frozen=True)
@@ -56,7 +70,12 @@ class Pattern:
             return 'opaque'
         marker = self.data[0xa20:0xa24]
         if marker == b'LMX3':
-            return 'lumon-xl-internal'
+            return LMX3_PROFILE
+        if marker == b'LMX5':
+            return LMX5_PROFILE
+        if marker == b'LMX6':
+            return LMX6_PROFILE
+        # LMX4 never left the laboratory: like LMX1 or LUM1 it is archived only.
         if marker.startswith((b'LUM', b'LMX')) and marker != b'LMX2':
             return 'unsupported'
         return 'lumon-xl' if marker == b'LMX2' else 'pajen7'
@@ -206,6 +225,12 @@ def bank_from_json(text):
         # that metadata only for its exact known marker, while classifying the
         # payload as unsupported for XL edits/transfers. Never rewrite bytes.
         historical = {b'LUM1': 'lumon', b'LMX1': 'lumon-xl', b'LMX3': 'unsupported'}.get(raw[0xa20:0xa24])
+        # A Studio without LMX5 support (1.1.0) saved LMX5 payloads as unsupported.
+        if raw[0xa20:0xa24] == b'LMX5':
+            historical = 'unsupported'
+        # A Studio without LMX6 support (1.1.0, and the LMX5 backend) saved LMX6 payloads as unsupported.
+        if raw[0xa20:0xa24] == b'LMX6':
+            historical = 'unsupported'
         matching_profile = declared == pattern.firmware or (
             historical is not None and declared == historical)
         if item.get('sha256') != pattern.sha256 or not matching_profile:
@@ -222,7 +247,7 @@ def archive_kind(patterns):
     if len(formats) > 1:
         return 'mixed'
     value = next(iter(formats))
-    return value.lower() if value in ('LMX2', 'LMX3', 'native') else 'legacy'
+    return value.lower() if value in ('LMX2', 'LMX3', 'LMX5', 'LMX6', 'native') else 'legacy'
 
 
 def load_bank(path):

@@ -40,9 +40,11 @@ def verify_outie(window, app, output):
     labels = [window.firmware_target.itemText(i) for i in range(window.firmware_target.count())]
     if profiles != [PATTERN_PROFILE] or grooves != [PATTERN_PROFILE] or labels != [FIRMWARE_LABELS[PATTERN_PROFILE]]:
         raise RuntimeError(f'Unexpected pattern profiles: {labels} {profiles} {grooves}')
-    texts = {b.text() for b in window.findChildren(W.QPushButton)}
-    if 'Convert bank offline…' in texts or hasattr(window, 'firmware_build_target'):
-        raise RuntimeError('A conversion or internal-build control is still offered')
+    texts = [b.text() for b in window.findChildren(W.QPushButton)]
+    # Studio 1.2: one conversion control (the shared bank_conversion module), never the retired internal one.
+    if texts.count('Convert to DataBeat OS 1.1…') != 1 or 'Convert bank offline…' in texts \
+            or hasattr(window, 'firmware_build_target'):
+        raise RuntimeError('Expected exactly one "Convert to DataBeat OS 1.1…" control and no internal one')
 
     other = set_predictability(blank_pattern('lumon-xl', slot=0), 1, tuple(range(16)))
     public = blank_pattern(PATTERN_PROFILE, slot=1)
@@ -105,7 +107,7 @@ def verify_outie(window, app, output):
                     'Select compatible memories', 'Create reset bank', 'Restore selected memories',
                     'Restore current snapshot', 'Add Korg 1.42 updater'],
                 other_format_refused_before_worker=True, original_file_unchanged=True,
-                no_conversion_control=True, no_internal_build_control=True,
+                conversion_control='Convert to DataBeat OS 1.1…', no_internal_build_control=True,
                 no_experimental_dialog=True, build_routes=build_calls,
                 limits=['Firmware builder and transfer worker boundary observed with fixtures.',
                         'Native Qt controls and exclusive file save executed.',

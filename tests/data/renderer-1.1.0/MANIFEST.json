@@ -1,0 +1,63 @@
+{
+  "what": "HTML of the VolcaStudio XL 1.1.0 site builder (markdown() of the base tools/prepare_wmc_site.py) for its docs",
+  "renderer_sha256": "862bfc361af379552164b8cfc15c174844189bc6e177048c8e7086d283740675",
+  "pages": {
+    "browser-quick-start.md": "browser-quick-start.html",
+    "browser-quick-start.it.md": "browser-quick-start.it.html",
+    "browser.md": "browser.html",
+    "desktop.md": "desktop.html",
+    "tuning.md": "tuning.html",
+    "firmware.md": "firmware.html",
+    "return-to-korg.md": "return-to-korg.html",
+    "databeat-os-manual.md": "databeat-os.html",
+    "patterns.md": "patterns.html",
+    "pattern-audio.md": "pattern-audio.html",
+    "grooves.md": "grooves.html"
+  },
+  "documents": {
+    "browser-quick-start.it.md": {
+      "markdown_sha256": "329fed4661a0ebd117c873d83eee25e4070f24118a2ba732c7b5a64baa9495a4",
+      "html_sha256": "bdbb1f761c1e50ae3b4ee2cf667fbfe522172707ccaf67dd956eedb820b13973"
+    },
+    "browser-quick-start.md": {
+      "markdown_sha256": "22743be23c3cfdda3f595c84e8c2ce60e6cbea9f43718a77977d530cc64e59a1",
+      "html_sha256": "0729e60ee4a590138da96b73473827764e13338e2859d4aff404653f616e1800"
+    },
+    "browser.md": {
+      "markdown_sha256": "8d9f89ef84f791653e842197adac7ca5cdc5ee3784f0418c5425cf2c3bb4cfb4",
+      "html_sha256": "87d007ecf32922e9410e79037af288ad48f501ab3380c0aff32fc31cf4fdf38e"
+    },
+    "databeat-os-manual.md": {
+      "markdown_sha256": "5537529ab4d9934b2f9bb5770cd7c6471a37d77ff012d79510fc45db4a49abcf",
+      "html_sha256": "ebfbef36916c85126a9d30d6f11c09f98e6d793b7a64016e31eb0808a1d112bb"
+    },
+    "desktop.md": {
+      "markdown_sha256": "5b4ec4b4ca1ef5188c1f58702cd5f33ed8860efd91dd3b49634094659599c6e6",
+      "html_sha256": "3fda8b454c131090966c5a9131717f1ec0dfb85e97741e55fd4b81f3f192a6e2"
+    },
+    "firmware.md": {
+      "markdown_sha256": "ed41ad56332abdc7c7b257addb2787b408a849da6e26448ceacec762edba4b94",
+      "html_sha256": "2044f766d7d785132f6271ec1404e46a9ffa121b4ce59a8a7dd720ce6f1f1396"
+    },
+    "grooves.md": {
+      "markdown_sha256": "9e32b2abb37b75d1c7e6a724ddc3e710e97fae2a9e67b858add8a5adcaea4b31",
+      "html_sha256": "3441962ad980bc9d78ae42a4b00a28d5210c77ae8e09358dd31d34ec968006ae"
+    },
+    "pattern-audio.md": {
+      "markdown_sha256": "1ce0be8e002042c32b64baf8e7a1d4bcdd69db803cd56b21fea53e11f04bf682",
+      "html_sha256": "b39d7e05168698b9ebd50ca8d955d89288be6f342628e46c346126c0acdb5f70"
+    },
+    "patterns.md": {
+      "markdown_sha256": "aa69fe3a5376329c2544901e808ad4d95a5d6cf37489d8908170a5ede5447668",
+      "html_sha256": "08c45e1c7f6e88adeb9a9f051b065553b41f187bb76ad03d6c5b34a69e2334a5"
+    },
+    "return-to-korg.md": {
+      "markdown_sha256": "ea3ff2c0eda4855eb38155e958b393eaf29555cbf5a4e3edf618d9bef0bd5e8d",
+      "html_sha256": "a414e9e517c7efa6b3025f2426d9f82824d847265bd2f0f036166413791635a9"
+    },
+    "tuning.md": {
+      "markdown_sha256": "d393cc9ebcc05a2db061bdb42a3a6f27616162c3cd97bb5d1e119e0901493af1",
+      "html_sha256": "a43f6d49adfdf74b83251778079d6f97ff0e590bd0b59a258ba3a6d828f7ef78"
+    }
+  }
+}

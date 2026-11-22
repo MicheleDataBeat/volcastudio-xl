@@ -152,15 +152,15 @@ def verify_pattern_profile(client, helper, bench, work):
     raw = bank_to_json(source).encode()
     opened = client.put('/api/patterns/upload', raw, headers={'X-WMC-Name': 'mixed-formats.vspatterns'})
     assert [p['compatible_profiles'] for p in opened['patterns']] == [[], [PATTERN_PROFILE], [PATTERN_PROFILE]]
-    assert opened['patterns'][1]['format'] == FIRMWARE_LABELS[PATTERN_PROFILE] == 'DataBeat OS 1.0 pattern format'
+    assert opened['patterns'][1]['format'] == FIRMWARE_LABELS[PATTERN_PROFILE] == 'DataBeat OS 1.1 pattern format'
     assert len(opened['patterns'][1]['parts']) == 10, 'Inspector did not decode parts'
     profiles = client.get('/api/patterns')['profiles']
     assert list(profiles) == [PATTERN_PROFILE]
     expect_failure(lambda: client.post('/api/patterns/send', {'slots': '1'}), 400)
     expect_failure(lambda: client.post('/api/patterns/send', {'slots': '2', 'firmware': 'lumon-xl'}), 400,
-                   'DataBeat OS 1.0 pattern format')
-    for route in ('/api/patterns/conversion-preview', '/api/patterns/convert'):
-        expect_failure(lambda: client.post(route, {'firmware': PATTERN_PROFILE, 'slots': 'all'}), 404)
+                   'DataBeat OS 1.1 pattern format')
+    conversion = verify_conversion(client, helper, source)
+    client.put('/api/patterns/upload', raw, headers={'X-WMC-Name': 'mixed-formats.vspatterns'})  # the source again
     current = client.wait(client.post('/api/patterns/send', dict(current_destination=5)), answer=False)
     assert current['outcome'] == 'cancelled_before_sending'
     reset = client.post('/api/patterns/reset', dict(slots='2'))
@@ -171,14 +171,43 @@ def verify_pattern_profile(client, helper, bench, work):
     assert len(bench.midi) == midi + 1 and bench.midi[-1].startswith('f0423000012d40')
     return dict(passed=True, profiles=list(profiles), mixed_archive_preserved=True,
                 other_format_never_restored=True, other_profile_refused=True,
-                conversion_routes_absent=True, explicit_current_destination=True,
+                conversion=conversion, explicit_current_destination=True,
                 reset_and_midi_current=True, hardware_access=False,
                 scope='Private HTTP routes and shared backend/bench; Chrome controls are verified separately.')
 
 
+def verify_conversion(client, helper, source):
+    """Review and Convert of the loaded bank: exactly the shared backend's plan() and convert().
+
+    The new bank file holds convert()'s patterns, the original stays, nothing is overwritten,
+    and a spacing that plan() did not offer is refused.
+    """
+    from .. import bank_conversion
+    from ..patterns import bank_to_json
+    review = client.post('/api/patterns/conversion-preview')
+    plans = bank_conversion.plan(source)
+    assert [(m['slot'], m['source'], m['status']) for m in review['memories']] == \
+        [(item.slot, item.source, item.status) for item in plans], review
+    assert all(set(c) == {'slot', 'part', 'current', 'options'} for m in review['memories'] for c in m['choices'])
+    expect_failure(lambda: client.post('/api/patterns/convert', {'name': 'converted', 'fingerprint': review['fingerprint'],
+                                                                 'choices': [{'slot': 0, 'part': 1, 'spacing': '1/4.'}]}), 400)
+    done = client.post('/api/patterns/convert', {'name': 'converted', 'fingerprint': review['fingerprint']})
+    expected = bank_conversion.convert(source, {})
+    written = helper.config.patterns / 'converted.vspatterns'
+    assert done['written'] and written.read_text() == bank_to_json(expected.patterns)
+    assert [r['status'] for r in done['results']] == [r.status for r in expected.results]
+    again = client.post('/api/patterns/conversion-preview')
+    expect_failure(lambda: client.post('/api/patterns/convert', {'name': 'converted', 'fingerprint': again['fingerprint']}),
+                   400, 'already exists')
+    assert written.read_text() == bank_to_json(expected.patterns)
+    return dict(review_is_plan=True, no_preselected_spacing=True, unoffered_spacing_refused=True,
+                output_is_convert=True, never_overwrites=True,
+                statuses=[r['status'] for r in done['results']])
+
+
 def scenario(client, helper, bench, work, checks):
     from ..transfer import prepare
-    from ..patterns import load_bank
+    from ..patterns import PATTERN_PROFILE, load_bank
     from .bench import OUTPUT, INPUT, MIDI, API, bench_bank
     config = helper.config
     port = client.port
@@ -336,7 +365,7 @@ def scenario(client, helper, bench, work, checks):
 
     # 9 · Patterns and grooves -----------------------------------------------
     bank = client.post('/api/patterns/reset', {'slots': 'all'})
-    assert len(bank['patterns']) == 10 and bank['patterns'][0]['firmware'] == 'lumon-xl-internal'
+    assert len(bank['patterns']) == 10 and bank['patterns'][0]['firmware'] == PATTERN_PROFILE
     saved_bank = client.post('/api/patterns/save', {'name': 'neutral'})
     expect_failure(lambda: client.post('/api/patterns/save', {'name': 'neutral'}), 400, 'exists')
     catalog = client.get('/api/grooves')
@@ -418,7 +447,7 @@ def scenario(client, helper, bench, work, checks):
         built = Path(listed[0]['path']).read_bytes()
         assert hashlib.sha256(built).hexdigest() == patch['result']['wav_sha256']
         assert hashlib.sha256(updater_codec.decode(built).binary()).hexdigest() == patch['result']['image_sha256']
-        assert (listed[0]['name'], listed[0]['version']) == ('DataBeat OS', '1.0'), listed
+        assert (listed[0]['name'], listed[0]['version']) == ('DataBeat OS', '1.1'), listed
         assert listed[0]['hardware_tested'] and not listed[0]['experimental'], listed
         again = client.put('/api/firmware/korg', Path(korg).read_bytes(), headers={'X-WMC-Name': Path(korg).name})['entries']
         assert [e['id'] for e in again] == [e['id'] for e in listed] == [e['id'] for e in client.get('/api/firmware')['entries']]

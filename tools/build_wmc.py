@@ -47,9 +47,13 @@ next to this file. Install Google Chrome separately. No terminal or separate
 Python installation is needed.
 Firmware: download the official Korg volca sample 1.42 updater
 (volcasample_updater_1_42.zip) from korg.com and choose it in Firmware.
-The Browser App builds DataBeat OS 1.0 from it and checks the result; no firmware is
-included. Patterns use the DataBeat OS 1.0 pattern format.
-270 groove templates are in Movement.
+The Browser App builds DataBeat OS 1.1 from it and checks the result; no firmware is
+included. Patterns use the DataBeat OS 1.1 pattern format; Memory → Convert to
+DataBeat OS 1.1 converts banks from DataBeat OS 1.0, the earlier XL firmware and
+the Korg firmware. 270 groove templates are in Movement. The manual of
+VolcaStudio XL and DataBeat OS 1.1 is in the app: Guide & manual.
+The manual is in English and Italian.
+Korg factory patterns come in two sets; rebuild Set 1 or Set 2 in Memory.
 """
 
 
@@ -134,7 +138,7 @@ def pyinstaller_options(args, icon):
                '--add-data', f'{ROOT / "THIRD_PARTY.md"}{sep}.',
                '--add-data', f'{ROOT / "LICENSE"}{sep}.']
     for doc in ('browser.md', 'browser-quick-start.md', 'browser-quick-start.it.md', 'tuning.md', 'grooves.md',
-                'firmware.md', 'patterns.md', 'pattern-audio.md', 'databeat-os-manual.md', 'return-to-korg.md'):
+                'firmware.md', 'patterns.md', 'pattern-audio.md', 'return-to-korg.md'):
         if (ROOT / 'docs' / doc).is_file():
             options += ['--add-data', f'{ROOT / "docs" / doc}{sep}docs']
     for distribution in ('sounddevice', 'python-rtmidi', 'mido'):

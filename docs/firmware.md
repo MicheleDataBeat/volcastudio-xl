@@ -4,21 +4,26 @@
 update mode. Select the original Korg updater in Studio and wait for
 **End on the Volca**. See [Return to Korg firmware](return-to-korg.md).
 
-VolcaStudio XL installs **DataBeat OS 1.0** on the **first-generation Korg
+VolcaStudio XL installs **DataBeat OS 1.1** on the **first-generation Korg
 Volca Sample** (Volca Sample 2 is not supported). Studio contains no firmware.
-You download the official Korg updater yourself; Studio builds DataBeat OS 1.0
+You download the official Korg updater yourself; Studio builds DataBeat OS 1.1
 from it on your computer, checks the result and keeps both in its firmware
 library:
 
-- **DataBeat OS 1.0**: to install DataBeat OS (production, hardware tested);
+- **DataBeat OS 1.1**: to install DataBeat OS (production, hardware tested);
 - **Korg volca sample 1.42**: to return the instrument to Korg's own firmware.
 
 The firmware list shows exactly these two entries, in the Desktop App and in
 the Browser App. Studio contains the pinned DataBeat OS patch, not complete
-firmware. DataBeat OS offers Predictability with 24 choices, eight independent
-bar choices per part, vinyl stop on LIVE pads 8–11 and visible notes in PrEd
-and Time. At startup the display scrolls **dAtAbEAt OS**. See the
-[DataBeat OS manual](databeat-os-manual.md).
+firmware. DataBeat OS adds five pages of LIVE effects, global mutes,
+Predictability with 24 choices for each step, a bar filter of sixteen bars for
+each part, Echo with two spacings and Ratchet for each part and each step, and
+songs built on the Volca. At startup the display scrolls **dAtAbEAt OS**. See
+the [DataBeat OS manual](../volcastudio/data/manual/b01-what-changes.md).
+
+**Back up your patterns before you install.** Patterns from DataBeat OS 1.0 and
+from the earlier XL firmware do not play on DataBeat OS 1.1 until Studio
+converts them: see [the order of the steps](../volcastudio/data/manual/a05-converting-patterns.md#the-order-of-the-steps).
 
 ## 1 · Download the official Korg updater
 
@@ -49,7 +54,7 @@ On Linux use `sha256sum FILE`, on macOS `shasum -a 256 FILE`, on Windows
 | Browser App | **Firmware** | **Choose the Korg 1.42 updater…** |
 | Desktop App | **04 / Firmware** | **Add Korg 1.42 updater…** |
 
-Studio reads the updater, builds DataBeat OS 1.0 and checks the result: the
+Studio reads the updater, builds DataBeat OS 1.1 and checks the result: the
 updater and the built image must match their pinned SHA-256 values, or nothing
 is saved. Any other file is refused. Building takes a few seconds, needs no
 internet connection and plays no audio. Adding the same file again changes
@@ -59,7 +64,7 @@ nothing.
 
 Use reliable power. Stop other computer audio, including notifications.
 
-1. Select **DataBeat OS 1.0**, or **Korg volca sample 1.42** to return to
+1. Select **DataBeat OS 1.1**, or **Korg volca sample 1.42** to return to
    Korg's firmware.
 2. Choose the audio output connected directly to the Volca's **SYNC IN**.
    Disconnect speakers and headphones from that output. Disable EQ,
@@ -98,11 +103,15 @@ settings available in Korg.
   updater header version used by DataBeat OS, not the pattern format.
 - You do not need to install Korg 1.42 before DataBeat OS. Studio only uses
   Korg's updater file to build DataBeat OS.
-- Saved samples remain. DataBeat OS uses the **DataBeat OS 1.0 pattern format**;
-  see the [DataBeat OS manual](databeat-os-manual.md) and
-  [pattern banks](patterns.md). Installing firmware does not convert the stored
-  memories, and Studio does not convert banks: memories in another format stay
-  in your backups and are not restored.
+- Saved samples remain. DataBeat OS 1.1 uses the **DataBeat OS 1.1 pattern
+  format**. Installing firmware does not convert the stored memories. Convert
+  your backup with Studio, then restore the new bank. See
+  [converting your patterns](../volcastudio/data/manual/a05-converting-patterns.md) and
+  [pattern banks](patterns.md).
+- For a Volca that stays on DataBeat OS 1.0, **VolcaStudio XL 1.1.0** builds
+  DataBeat OS 1.0 from the same Korg updater and stays on the
+  [download page](https://micheledatabeat.github.io/volcastudio-xl-releases/):
+  keep it for backups, restores and grooves on that Volca.
 
 ## Rights
 

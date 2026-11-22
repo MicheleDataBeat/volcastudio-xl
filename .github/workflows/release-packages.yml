@@ -128,7 +128,7 @@ jobs:
         run: |
           python -m unittest tests.test_firmware tests.test_lumon_build tests.test_grooves -v
           if [ "${{ matrix.edition }}" = browser ]; then
-            python -m unittest tests.test_wmc_service tests.test_wmc_browser tests.test_release_site tests.test_wmc_library_actions tests.test_wmc_groove_actions tests.test_wmc_parity tests.test_wmc_parity_browser -v
+            python -m unittest tests.test_wmc_service tests.test_wmc_browser tests.test_release_site tests.test_wmc_library_actions tests.test_wmc_groove_actions tests.test_wmc_parity tests.test_wmc_parity_browser tests.test_browser_conversion_chromium -v
           else
             python -m unittest tests.test_outie_gui tests.test_outie_model tests.test_outie_packaging tests.test_outie_state tests.test_outie_library tests.test_outie_kit_archive tests.test_outie_pattern_actions -v
           fi

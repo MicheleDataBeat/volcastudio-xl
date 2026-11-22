@@ -9,10 +9,10 @@ from pathlib import Path
 
 from PySide6 import QtCore, QtGui, QtWidgets as W
 
-from .config import Config
+from .config import Config, pattern_library
 from .outie_model import library_roots, open_ordered_kit, parse_slots, save_ordered_kit
 from .outie_widgets import FlowLayout, SampleList, flow_row
-from .patterns import FIRMWARE_LABELS, load_bank, save_bank, blank_pattern
+from .patterns import FIRMWARE_LABELS, FILTER_BARS, load_bank, save_bank, blank_pattern
 from .grooves import load_catalog, plan_grooves, save_groove_plan
 
 STYLE = '''
@@ -29,8 +29,9 @@ QCheckBox { padding: 2px; }
 QTabWidget::pane { border: 1px solid #47757a; }
 QTabBar::tab { padding: 6px 12px; background: #194550; }
 QTabBar::tab:selected { color: #102d38; background: #b5ece1; }
-QProgressBar { border: 1px solid #619a96; text-align: center; }
-QProgressBar::chunk { background: #91d5c5; }
+/* Qt draws the progress label once, in the text colour, over both the chunk and the groove: both stay dark */
+QProgressBar { border: 1px solid #619a96; background: #09222c; text-align: center; }
+QProgressBar::chunk { background: #245d65; }
 QToolTip { color: #102d38; background: #eee6be; }
 '''
 
@@ -453,6 +454,7 @@ class Studio(W.QMainWindow):
         self.grooves_page()
         self.firmware_target.currentIndexChanged.connect(self.reload_grooves)
         self.firmware_page()
+        self.manual_page()
         footer = W.QHBoxLayout()
         output_label = W.QLabel('Audio output')
         output_label.setToolTip('The output connected to the Volca SYNC IN. The system audio route (pipewire or default) shares the device with other applications; hw: outputs are exclusive. Outputs that cannot run at 44.1 kHz are not listed.')
@@ -570,6 +572,15 @@ class Studio(W.QMainWindow):
             except OSError as exc:
                 self.message(f'Could not remember device selection: {exc}')
 
+    def remember_choice(self, key, value):
+        """Keep a choice in the Desktop App preferences (the file that also keeps the device choices)."""
+        from .outie_state import save_preferences
+        self.device_preferences[key] = value
+        try:
+            save_preferences(self.config, self.device_preferences)
+        except OSError as exc:
+            self.message(f'Could not remember this choice: {exc}')
+
     def restore_device_choice(self, combo, name):
         if not name:
             return
@@ -639,7 +650,11 @@ class Studio(W.QMainWindow):
         box.setInformativeText('Connect the selected output to SYNC IN, not headphones. ' + replacement +
                                ' Audio transfer has no acknowledgement; check the instrument afterwards.\n\n' +
                                '\n'.join(manifest.get('procedure', [])) + str(manifest.get('confirmation_text', '')))
-        box.setDetailedText(json.dumps(manifest, indent=2, default=str))
+        if manifest.get('operation') == 'firmware':
+            from .firmware import plain_words
+            box.setDetailedText('\n'.join(plain_words(manifest)['details']))
+        else:
+            box.setDetailedText(json.dumps(manifest, indent=2, default=str))
         box.setStandardButtons(W.QMessageBox.StandardButton.Yes | W.QMessageBox.StandardButton.Cancel)
         box.setDefaultButton(W.QMessageBox.StandardButton.Cancel)
         self.job.approved = box.exec() == W.QMessageBox.StandardButton.Yes
@@ -1057,16 +1072,14 @@ class Studio(W.QMainWindow):
 
     def patterns_page(self):
         layout = self.page('02 / Patterns', 'Open a saved bank, create neutral memories, or restore selected stored slots. Backup is optional. A saved copy cannot contain later edits made on the instrument.')
-        row = W.QHBoxLayout()
-        row.addWidget(self.button('Open bank…', self.open_bank))
-        row.addWidget(self.button('Save bank copy…', self.save_bank_copy))
         self.firmware_target = W.QComboBox()
         for ident, title in FIRMWARE_LABELS.items():
             self.firmware_target.addItem(title, ident)
         self.firmware_target.setAccessibleName('Installed destination firmware')
-        row.addWidget(self.firmware_target)
-        row.addStretch(1)
-        layout.addLayout(row)
+        # A wrapping row: the conversion button must not widen narrow windows.
+        flow_row(layout, self.button('Open bank…', self.open_bank),
+                 self.button('Convert to DataBeat OS 1.1…', self.open_conversion),
+                 self.button('Save bank copy…', self.save_bank_copy), self.firmware_target)
         self.bank_label = W.QLabel('No bank loaded. Reset + groove does not require one.')
         layout.addWidget(self.bank_label)
         self.pattern_slots = W.QLineEdit('all')
@@ -1129,34 +1142,63 @@ class Studio(W.QMainWindow):
                 W.QMessageBox.StandardButton.Yes | W.QMessageBox.StandardButton.Cancel,
                 W.QMessageBox.StandardButton.Cancel) != W.QMessageBox.StandardButton.Yes:
             return
-        path, _ = W.QFileDialog.getSaveFileName(self, 'Save captured bank', str(self.config.patterns / 'machine.vspatterns'), 'Pattern banks (*.vspatterns)')
+        path, _ = W.QFileDialog.getSaveFileName(self, 'Save captured bank', str(pattern_library(self.config) / 'machine.vspatterns'), 'Pattern banks (*.vspatterns)')
         if not path:
             return
         def run(job):
             from .pattern_device import backup_audio
             from .desktop_audio import audio_operation
             with audio_operation(cancel_event=job.cancel_event):
-                backup_audio(self.config, port, node, path, progress_callback=lambda *args: job.notice.emit(' '.join(map(str, args))))
+                # Frames received of 11: ten memories and the current snapshot, on the progress bar (not the log).
+                backup_audio(self.config, port, node, path, progress_callback=lambda received, total: job.progress.emit(
+                    f'Pattern backup: received {received} of {total} ({total - 1} memories + current snapshot)',
+                    int(received), int(total)))
             return path
         self.start_job(run, lambda result: (self.set_bank(load_bank(result), Path(result)), self.message('Backup captured and verified.')))
 
     def set_bank(self, patterns, path=None):
         self.bank, self.bank_path = list(patterns), path
         self.bank_label.setText(str(path) if path else 'New offline bank — save a copy to keep it')
+        from .bank_conversion import SOURCE_LABELS, source_kind
         from .outie_model import predictability_summary
-        self.bank_info.setPlainText('\n'.join(f'Memory {p.slot + 1 if p.slot is not None else "current (not restored)"}: {p.firmware} · {p.sha256[:12]}\n  {predictability_summary(p)}' for p in self.bank))
+        # The user label of each memory's format (the conversion screen's words), never the internal profile token.
+        self.bank_info.setPlainText('\n'.join(f'Memory {p.slot + 1 if p.slot is not None else "current (not restored)"}: {SOURCE_LABELS[source_kind(p)]} · {p.sha256[:12]}\n  {predictability_summary(p)}' for p in self.bank))
         self.invalidate_groove_save()
         self.update_groove_scope()
 
     def open_bank(self):
-        path, _ = W.QFileDialog.getOpenFileName(self, 'Open pattern copy', str(self.config.patterns), 'Pattern banks (*.vspatterns *.syx *.json);;All files (*)')
+        path, _ = W.QFileDialog.getOpenFileName(self, 'Open pattern copy', str(pattern_library(self.config)), 'Pattern banks (*.vspatterns *.syx *.json);;All files (*)')
         if path:
             self.set_bank(load_bank(path), Path(path))
+
+    def open_conversion(self):
+        """The conversion window, starting from the bank open in Patterns when there is one."""
+        if self.job is not None:
+            raise ValueError('Wait for the current operation or cancel it first.')
+        dialog = getattr(self, 'conversion_dialog', None)
+        if dialog is not None and dialog.job is not None:
+            dialog.raise_()   # still reading the Korg updater: keep that window
+            dialog.activateWindow()
+            return dialog
+        if dialog is not None:
+            dialog.close()
+        from .desktop_conversion import ConversionDialog
+        dialog = ConversionDialog(self.config, self.bank, self.bank_path, parent=self,
+                                  on_saved=self.conversion_saved,
+                                  on_help=lambda: self.guarded(lambda: self.show_manual('conversion')))
+        self.conversion_dialog = dialog
+        dialog.show()   # not modal: the manual stays readable while choosing
+        return dialog
+
+    def conversion_saved(self, path):
+        self.set_bank(load_bank(path), Path(path))
+        self.message(f'Saved a new bank in the DataBeat OS 1.1 pattern format: {path}. The original is unchanged; '
+                     'nothing was sent to the Volca.')
 
     def save_bank_copy(self):
         if self.bank is None:
             raise ValueError('Open or create a bank first.')
-        path, _ = W.QFileDialog.getSaveFileName(self, 'Save new bank copy', str(self.config.patterns / 'pattern-copy.vspatterns'), 'Pattern banks (*.vspatterns)')
+        path, _ = W.QFileDialog.getSaveFileName(self, 'Save new bank copy', str(pattern_library(self.config) / 'pattern-copy.vspatterns'), 'Pattern banks (*.vspatterns)')
         if path:
             save_bank(path, self.bank)
             self.message(f'Saved offline: {path}')
@@ -1165,7 +1207,7 @@ class Studio(W.QMainWindow):
         slots = parse_slots(self.pattern_slots.text())
         target = self.firmware_target.currentData()
         self.set_bank([blank_pattern(target, slot) for slot in slots])
-        bars = 8 if target == 'lumon-xl-internal' else 4
+        bars = FILTER_BARS.get(target, 4)
         self.message(f'Neutral patterns created offline: Predictability ALL, bar filtering {bars}/{bars}. No device was changed.')
 
     def send_patterns(self):
@@ -1318,7 +1360,7 @@ class Studio(W.QMainWindow):
                 combo.addItem(template.id + ' · ' + template.display_name, template.id)
             combo.setCurrentIndex(max(0, combo.findData(ident)))
             combo.blockSignals(False)
-        self.groove_preview.setText('DataBeat OS 1.0 · range ±15 microsteps · SWING 0 reference')
+        self.groove_preview.setText('DataBeat OS 1.1 · range ±15 microsteps · SWING 0 reference')
 
     def preview_groove(self, combo):
         ident = combo.currentData()
@@ -1336,7 +1378,7 @@ class Studio(W.QMainWindow):
             raise ValueError('Select at least one pattern memory (1–10).')
         target = self.groove_firmware.currentData()
         plan = plan_grooves(self.bank, assignments, parse_slots(self.pattern_slots.text()), catalog=self.catalog, firmware=target, source_bank=self.bank, reset=self.reset_groove.isChecked())
-        path, _ = W.QFileDialog.getSaveFileName(self, 'Save new groove bank', str(self.config.patterns / 'groove.vspatterns'), 'Pattern banks (*.vspatterns)')
+        path, _ = W.QFileDialog.getSaveFileName(self, 'Save new groove bank', str(pattern_library(self.config) / 'groove.vspatterns'), 'Pattern banks (*.vspatterns)')
         if path:
             output, rollback = save_groove_plan(path, plan)
             self.set_bank(load_bank(output), output)
@@ -1385,7 +1427,7 @@ class Studio(W.QMainWindow):
             from .firmware import add_hint, list_firmware
             entries = list_firmware(self.config)
             for entry in entries:
-                item = W.QListWidgetItem(f'{entry["name"]} · {entry.get("version", "")} · {entry["status"]}')
+                item = W.QListWidgetItem(entry['label'])
                 item.setData(QtCore.Qt.ItemDataRole.UserRole, entry)
                 self.firmware_list.addItem(item)
             self.firmware_hint.setText('' if entries else 'No firmware on file. ' + add_hint())
@@ -1394,7 +1436,9 @@ class Studio(W.QMainWindow):
             self.message(f'Firmware archive: {exc}')
 
     def describe_firmware(self, item, previous=None):
-        self.firmware_details.setPlainText(json.dumps(item.data(QtCore.Qt.ItemDataRole.UserRole), indent=2, default=str) if item else '')
+        # The plain lines of firmware.plain_words, as in the Browser App: no status token, identifier or path.
+        entry = item.data(QtCore.Qt.ItemDataRole.UserRole) if item else None
+        self.firmware_details.setPlainText('\n'.join(entry.get('details', ())) if entry else '')
 
     def add_korg_updater(self):
         path, _ = W.QFileDialog.getOpenFileName(self, 'Choose the Korg volca sample 1.42 updater', str(Path.home()),
@@ -1419,10 +1463,29 @@ class Studio(W.QMainWindow):
         self.device_job(lambda job, target: transfer_firmware(self.config, entry['id'], target=target,
             confirm_callback=job.confirm))
 
+    def manual_page(self):
+        from .desktop_manual import ManualPanel
+        self.manual = ManualPanel(self, language=self.device_preferences.get('manual_language'))
+        self.manual.language_changed.connect(lambda code: self.remember_choice('manual_language', code))
+        self.manual.setAccessibleName('Manual')
+        self.manual_tab = self.tabs.addTab(self.manual, '05 / Manual')
+
+    def show_manual(self, topic):
+        """Open the Manual section at the chapter that explains an app section (manual.TOPICS)."""
+        from .manual import TOPICS
+        self.tabs.setCurrentIndex(self.manual_tab)
+        self.manual.show_chapter(TOPICS[topic])
+        self.raise_()
+        self.activateWindow()
+
     def closeEvent(self, event):
+        dialog = getattr(self, 'conversion_dialog', None)
         if self.job:
             self.cancel_job()
             self.message('Wait for cancellation before closing the application.')
+            event.ignore()
+        elif dialog is not None and dialog.job is not None:
+            self.message('Wait until the Korg factory patterns are read before closing the application.')
             event.ignore()
         else:
             if self.samples and self.saved_kit is None and self.draft_write_failed:

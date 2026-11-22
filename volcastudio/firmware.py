@@ -77,7 +77,33 @@ def inspect_firmware(config, identity):
         raise ValueError('Firmware WAV does not match its recorded SHA-256')
     record['seconds'] = _wave(waveform)
     record['path'] = str(waveform)
+    record.update(plain_words(record))
     return record
+
+
+def plain_words(record):
+    """What both apps show for a firmware entry: `label` (name and version, e.g. "DataBeat OS 1.1"), `about`
+    (one sentence) and `details` (the lines of the detail view).
+
+    The manifest's status is a classification token that the pinned release check compares; it is never shown,
+    and neither are the entry's variant or file path. The provenance line names the Korg entry a build comes from."""
+    label = f'{record.get("name", "Firmware")} {record.get("version", "")}'.strip()
+    if record.get('variant') == 'korg':
+        about = "The Korg updater you added, unchanged. It puts Korg's firmware back on the Volca."
+    elif not record.get('installable'):
+        about = 'Archive only: it cannot be installed.'
+    elif record.get('experimental', True):
+        about = 'Experimental: Studio does not send it.'
+    else:
+        about = 'Built on this computer from your Korg updater; Studio checked the result.'
+    provenance = record.get('provenance', '')
+    details = [label, about, f'Hardware tested: {"yes" if record.get("hardware_tested") else "no"}',
+               f'SHA-256: {record.get("sha256", "")}']
+    if isinstance(record.get('seconds'), (int, float)):
+        details.append(f'Duration: {record["seconds"]:.1f} s')
+    details.append('Provenance: ' + (provenance if isinstance(provenance, str)
+                                     else json.dumps(provenance, separators=(',', ':'))))
+    return {'label': label, 'about': about, 'details': details}
 
 
 def _slug(text):
@@ -211,6 +237,14 @@ def list_firmware(config, patch=None):
         except (OSError, ValueError, KeyError):
             continue
     return result
+
+
+def korg_updater_path(config, patch=None):
+    """The Korg updater the user added (as listed in the firmware archive), or None."""
+    for entry in list_firmware(config, patch):
+        if entry.get('variant') == 'korg':
+            return Path(entry['path'])
+    return None
 
 
 def transfer_firmware(config, identity, *, target=None, confirm_callback=None,

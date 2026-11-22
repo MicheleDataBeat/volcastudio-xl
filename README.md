@@ -6,7 +6,8 @@ Samples, pattern banks, groove templates and firmware for the **first-generation
 Korg Volca Sample**, by [DataBeat — Michele Ibba](https://micheledatabeat.github.io/).
 
 Choose WAV files, arrange and transpose them, save a kit, then send it to the
-instrument. You can also back up patterns, apply grooves or install DataBeat OS.
+instrument. You can also back up patterns, convert them to DataBeat OS 1.1,
+apply grooves or install DataBeat OS.
 
 **[Download VolcaStudio XL](https://micheledatabeat.github.io/volcastudio-xl-releases/)**
 · [quick start](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/browser-quick-start.html)
@@ -28,7 +29,9 @@ The editions share libraries, kits, pattern banks and firmware on one computer.
 Each edition keeps its own audio and MIDI device choices.
 
 Studio contains no firmware. You download the official Korg updater, and Studio
-builds DataBeat OS 1.0 from it on your computer (see [Firmware](#firmware)).
+builds DataBeat OS 1.1 from it on your computer (see [Firmware](#firmware)).
+For a Volca that stays on DataBeat OS 1.0, VolcaStudio XL 1.1.0 builds it from
+the same updater and stays on the [download page](https://micheledatabeat.github.io/volcastudio-xl-releases/).
 
 ## What you can do
 
@@ -38,14 +41,25 @@ builds DataBeat OS 1.0 from it on your computer (see [Firmware](#firmware)).
   samples to a reference sample’s pitch class. Review the proposed changes and final kit size.
 - **Manage patterns:** save audio backups, restore selected memories or create
   neutral patterns, retaining DataBeat OS's Predictability, motion and timing.
-  Patterns use the **DataBeat OS 1.0 pattern format**.
+  Patterns use the **DataBeat OS 1.1 pattern format**.
+- **Convert patterns:** banks from the Korg firmware, from the earlier XL
+  firmware (LMX2) and from DataBeat OS 1.0 become new DataBeat OS 1.1 banks.
+  Each memory converts exactly or stays as it was, with every reason listed; for
+  Echo spacings that DataBeat OS 1.1 lacks (dotted 1/4, one bar) you choose the
+  new spacing. The original file never changes. Studio also rebuilds the Korg
+  factory patterns from your own Korg updater: choose **Set 1** or **Set 2**,
+  ten patterns each, and Studio saves that set as a DataBeat OS 1.1 bank.
 - **Apply grooves:** 270 templates covering 217 timing profiles — MPC3000,
   Dilla-inspired instrument grids, analytical swings and D'Angelo selections.
   Apply them per part to one, several or all pattern memories; only the
   microtiming changes.
-- **Install firmware:** build DataBeat OS 1.0 from the Korg updater you
+- **Install firmware:** build DataBeat OS 1.1 from the Korg updater you
   downloaded, install it, or restore Korg's firmware 1.42. Choose
   **Firmware** in either edition.
+- **Read the manual:** VolcaStudio XL and DataBeat OS 1.1, chapter by chapter,
+  in English and Italian inside both apps (**05 / Manual**, **Guide & manual**)
+  and in English on the
+  [download page](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/manual/index.html).
 
 Sample transfers work with SYRO-compatible firmware. Pattern and groove features
 require DataBeat OS. Volca Sample 2 is not supported.
@@ -77,8 +91,10 @@ OS updater.
    `volcasample_updater_1_42.zip`. Keep the zip unchanged.
 2. **Add it to Studio.** Browser App: **Firmware → Choose the Korg 1.42 updater…**;
    Desktop App: **04 / Firmware → Add Korg 1.42 updater…**.
-   Studio builds DataBeat OS 1.0 and checks the result. It then lists
-   **DataBeat OS 1.0** and **Korg volca sample 1.42**.
+   Studio builds DataBeat OS 1.1 and checks the result. It then lists
+   **DataBeat OS 1.1** and **Korg volca sample 1.42**.
+   Back up your patterns before installing. Patterns from DataBeat OS 1.0 and
+   the earlier XL firmware play on DataBeat OS 1.1 once Studio converts them.
 3. **Install.** Connect the transfer output to **SYNC IN**, power the Volca on
    holding **FUNC + PLAY** until it shows **UPdt**, select the image and follow
    the guided update. Wait for **End** on the Volca. At startup the display
@@ -92,7 +108,7 @@ patterns first; no intermediate firmware or factory reset is needed.
 The [firmware guide](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/firmware.html)
 has checksums and details; the
 [DataBeat OS manual](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/databeat-os.html)
-describes the firmware's pages and controls.
+describes what DataBeat OS 1.1 adds to the Volca, page by page.
 
 ## Connect the Volca
 
@@ -119,7 +135,8 @@ Each release includes `SHA256SUMS` to verify its downloads.
 - [Browser App guide](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/browser.html).
 - [Desktop App guide](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/desktop.html).
 - [Firmware guide](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/firmware.html).
-- [DataBeat OS manual](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/databeat-os.html).
+- [DataBeat OS manual](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/databeat-os.html) and the
+  [whole manual](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/manual/index.html).
 - [Release notes](https://github.com/MicheleDataBeat/volcastudio-xl-releases/releases).
 
 ## Credits and licences

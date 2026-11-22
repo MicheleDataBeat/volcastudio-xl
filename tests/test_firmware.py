@@ -292,19 +292,35 @@ class FirmwareTests(unittest.TestCase):
 class ShippedPatchTests(unittest.TestCase):
     def test_only_the_pinned_production_patch_ships(self):
         patch_document = lumon_build.load_patch()
-        self.assertEqual([p.name for p in lumon_build.PATCH_FILE.parent.iterdir()], ['databeat-os-1.0.patch.json'])
+        self.assertEqual([p.name for p in lumon_build.PATCH_FILE.parent.iterdir()], ['databeat-os-1.1.patch.json'])
+        self.assertEqual(lumon_build.PATCH_SHA256, '5e7f59edb6cb512f58054a09fef4569c90dbeace16fec5ecf52171c214a74c30')
         self.assertEqual(patch_document['kind'], lumon_build.PATCH_KIND)
         self.assertEqual(patch_document['release'], {
-            'name': 'DataBeat OS', 'version': '1.0', 'status': 'HARDWARE_ACCEPTED_OWNER_REPORT',
-            'experimental': False, 'hardware_tested': True, 'pattern_format': 'LMX3',
-            'boot_branding': 'DataBeat OS', 'date': '2026-10-29'})
+            'name': 'DataBeat OS', 'version': '1.1', 'status': 'HARDWARE_ACCEPTED_OWNER_REPORT',
+            'experimental': False, 'hardware_tested': True, 'pattern_format': 'LMX6',
+            'boot_branding': 'DataBeat OS', 'date': '2026-11-22'})
         self.assertEqual(patch_document['result']['image_sha256'],
-                         '13c0652b2b2b25029652282cd24d8f5915866cbc770ac268e09e2e6e603ba918')
+                         '5d2dd053563bc76b2106f87393984039c44b7d1876dc1846b837a89c1ebc4ef1')
         self.assertEqual(patch_document['result']['wav_sha256'],
-                         'd5d51b357869c68c7dfd76116eb28f0ae19225ff97a9c3716b84777dabacba52')
+                         'b0fa3052173bd9ff192f8f4bc2c3843c6dd407ef7bf991203f92acd75336bf8c')
         self.assertEqual(patch_document['base']['wav_sha256'],
                          '8fe4f43c333a753d589a4d7eff7859e8fce7155cf54b889f4848d595721a55a9')
+        self.assertEqual(patch_document['result']['header_version'], [1, 60])
         self.assertEqual(lumon_build.dump_patch(patch_document), lumon_build.PATCH_FILE.read_bytes())
+
+    def test_the_firmware_list_names_the_shipped_release_databeat_os_1_1(self):
+        # The shipped release metadata on the synthetic updater (no Korg bytes): the list names what the patch declares.
+        korg_wav, synthetic = lumon_build.synthetic_case()
+        synthetic['release'] = dict(lumon_build.load_patch()['release'])
+        with tempfile.TemporaryDirectory() as tmp, lumon_build.override(synthetic):
+            config = SimpleNamespace(data=Path(tmp) / 'data', state=Path(tmp) / 'state')
+            updater = Path(tmp) / 'synthetic.wav'
+            updater.write_bytes(korg_wav)
+            add_korg_updater(updater, config)
+            listed = list_firmware(config)
+        self.assertEqual([(e['name'], e['version'], e['variant']) for e in listed],
+                         [('DataBeat OS', '1.1', 'lumon-xl'), ('Korg volca sample', '0.0', 'korg')])
+        self.assertTrue(listed[0]['hardware_tested'] and not listed[0]['experimental'])
 
     def test_a_changed_shipped_patch_is_refused(self):
         with patch.object(lumon_build, 'PATCH_SHA256', '0' * 64), self.assertRaisesRegex(ValueError, 'damaged'):
@@ -319,11 +335,11 @@ class ShippedPatchTests(unittest.TestCase):
             self.assertEqual([e['id'] for e in listed], [databeat['id'], korg['id']])
             built = Path(databeat['path']).read_bytes()
             self.assertEqual(hashlib.sha256(built).hexdigest(),
-                             'd5d51b357869c68c7dfd76116eb28f0ae19225ff97a9c3716b84777dabacba52')
+                             'b0fa3052173bd9ff192f8f4bc2c3843c6dd407ef7bf991203f92acd75336bf8c')
             self.assertEqual(hashlib.sha256(updater_codec.decode(built).binary()).hexdigest(),
-                             '13c0652b2b2b25029652282cd24d8f5915866cbc770ac268e09e2e6e603ba918')
+                             '5d2dd053563bc76b2106f87393984039c44b7d1876dc1846b837a89c1ebc4ef1')
             self.assertEqual((databeat['name'], databeat['version'], korg['name'], korg['version']),
-                             ('DataBeat OS', '1.0', 'Korg volca sample', '1.42'))
+                             ('DataBeat OS', '1.1', 'Korg volca sample', '1.42'))
             base = updater_codec.decode(lumon_build.read_updater(REAL_KORG)).binary()
             self.assertEqual(lumon_build.literal_overlaps(lumon_build.load_patch()['operations'], base), [])
             self.assertTrue(databeat['installable'] and databeat['hardware_tested'] and not databeat['experimental'])

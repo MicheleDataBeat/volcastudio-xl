@@ -413,7 +413,7 @@ class WmcParityBrowserTests(unittest.TestCase):
         self.page.locator('#restore-memories input').nth(8).check()
         exported = self.export_download('#export-pattern-signals', 'stored-syro.zip')
         expected = self.root / 'independent-patterns'
-        prepare_patterns([original[1], original[8]], expected, Config.read().syro_dir, 'lumon-xl-internal')
+        prepare_patterns([original[1], original[8]], expected, Config.read().syro_dir, 'databeat-os-1.1-lmx6')
         self.assert_encoded_archive(exported, expected)
         self.page.click('#export-current-signals')
         expect(self.page.locator('#dialog')).to_contain_text('Choose a memory from 1 to 10')
@@ -421,7 +421,7 @@ class WmcParityBrowserTests(unittest.TestCase):
         self.page.select_option('#current-destination', '7')
         exported = self.export_download('#export-current-signals', 'snapshot-syro.zip')
         expected = self.root / 'independent-snapshot'
-        prepare_patterns([original[-1]], expected, Config.read().syro_dir, 'lumon-xl-internal', destination=6)
+        prepare_patterns([original[-1]], expected, Config.read().syro_dir, 'databeat-os-1.1-lmx6', destination=6)
         self.assert_encoded_archive(exported, expected)
         self.assert_no_native_output()
         self.assert_sources_unchanged()

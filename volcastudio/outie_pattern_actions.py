@@ -5,6 +5,7 @@ output selection, worker lifetime and cancellation; ``job.confirm`` remains
 the final confirmation after offline encoding. Destinations are shown as 1–10
 and passed to the backend as 0–9.
 """
+from .config import pattern_library
 from .outie_model import parse_slots
 from .pattern_transfer import pattern_targets, transfer_patterns
 from .patterns import blank_pattern
@@ -105,7 +106,7 @@ def _restore_neutral_patterns(window, slots, reset_current):
 def _choose_recording(window):
     from PySide6.QtWidgets import QFileDialog
     return QFileDialog.getOpenFileName(
-        window, 'Decode a recorded pattern backup', str(window.config.patterns),
+        window, 'Decode a recorded pattern backup', str(pattern_library(window.config)),
         'Audio backup WAV (*.wav *.WAV)')[0]
 
 
@@ -114,7 +115,7 @@ def _choose_bank_destination(window, recording):
     from PySide6.QtWidgets import QFileDialog
     return QFileDialog.getSaveFileName(
         window, 'Save decoded bank as a new file',
-        str(window.config.patterns / (Path(recording).stem + '.vspatterns')),
+        str(pattern_library(window.config) / (Path(recording).stem + '.vspatterns')),
         'Pattern banks (*.vspatterns)')[0]
 
 

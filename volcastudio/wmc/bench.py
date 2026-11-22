@@ -26,20 +26,20 @@ SESSION = 0x5743_4d31
 
 def bench_bank():
     """Ten stored memories and a current buffer with non-trivial data in the
-    DataBeat OS 1.0 pattern format, as a Volca running it backs them up."""
+    DataBeat OS 1.1 pattern format, as a Volca running it backs them up."""
     from ..patterns import PATTERN_PROFILE, blank_pattern, Pattern
     from ..pattern_conversion import convert_pattern
     from ..pattern_format import set_predictability, set_microtiming, set_motion_value
     result = []
     for slot in (*range(10), None):
         # The editing helpers write the LMX2 layout; the exact conversion then
-        # gives the same cells in LMX3.
+        # gives the same cells in LMX6, which packs level motion: present 128–255.
         pattern = blank_pattern('lumon-xl', slot)
         number = 10 if slot is None else slot
         pattern = set_predictability(pattern, 1, [(number + step) % 16 for step in range(16)])
         pattern = set_microtiming(pattern, 2, [((number + step) % 31) - 15 for step in range(16)])
         pattern = set_motion_value(pattern, 3, 1 + number, 3, 128 + number)
-        pattern = set_motion_value(pattern, 4, 2, 0, 64 + number)
+        pattern = set_motion_value(pattern, 4, 2, 0, 192 + number)
         pattern, issues = convert_pattern(pattern, PATTERN_PROFILE)
         assert not issues, issues
         result.append(Pattern(slot, pattern.data))

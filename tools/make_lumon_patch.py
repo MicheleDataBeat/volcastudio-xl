@@ -7,7 +7,7 @@ copy instructions into the user's Korg image) is written. Prints the SHA-256 to
 pin in volcastudio/lumon_build.py.
 
   python tools/make_lumon_patch.py --korg-updater volcasample_updater_1_42.zip \
-      --candidate FROZEN_BUILD_DIR --public-version 1.0 [--output ...]
+      --candidate FROZEN_BUILD_DIR --public-version 1.1 [--output ...]
 
 Without --public-version, --candidate writes an experimental internal patch.
 """
@@ -32,8 +32,36 @@ KORG_IMAGE_SHA256 = '4ea3647d489210cdbbba3562b48cc2ff2a6a851a00e5564f1247afc15a5
 PUBLIC_RELEASES = {
     '1.0': {'internal_version': '1.1.0-experimental.4', 'status': 'HARDWARE_ACCEPTED_OWNER_REPORT',
             'date': '2026-10-29', 'pattern_format': 'LMX3'},
+    '1.1': {'internal_version': '1.1.0-experimental.15', 'status': 'HARDWARE_ACCEPTED_OWNER_REPORT',
+            'date': '2026-11-22', 'pattern_format': 'LMX6'},
 }
 PRODUCT_NAME = 'DataBeat OS'
+# Pattern-format markers a DataBeat OS image may compare with, as 32-bit literals
+# in its extension region (Korg image offsets). LMX4 never left the laboratory but
+# is counted, so that an image compiled with it cannot pass as another format;
+# LMX6 is counted so that an LMX6 image never passes as LMX5, nor LMX5 as LMX6.
+EXTENSION = (0x109a0, 0x1d780)   # second ROM bank since 14 November 2026
+PATTERN_MARKERS = ('LMX2', 'LMX3', 'LMX4', 'LMX5', 'LMX6')
+RELEASE_PATTERN_FORMATS = ('LMX2', 'LMX3', 'LMX5', 'LMX6')
+
+
+def image_pattern_markers(image):
+    """Pattern-format marker literals compiled into the extension region."""
+    region = image[EXTENSION[0]:EXTENSION[1]]
+    return {marker: sum(1 for i in range(0, len(region) - 3, 2) if region[i:i + 4] == marker.encode())
+            for marker in PATTERN_MARKERS}
+
+
+def check_pattern_format(image, declared):
+    """The declared pattern format must be the only marker the image compares with."""
+    family = str(declared)[:4]
+    counts = image_pattern_markers(image)
+    if (family not in RELEASE_PATTERN_FORMATS or not counts[family]
+            or any(n for marker, n in counts.items() if marker != family)):
+        raise ValueError(f'Declared pattern format {declared} does not match the image markers {counts}')
+    return counts
+
+
 RELEASE_KEYS = ('name', 'version', 'status', 'experimental', 'hardware_tested', 'pattern_format',
                 'boot_branding', 'date', 'tag', 'source_commit')
 
@@ -102,6 +130,10 @@ def main():
     image, wav = (files[kind][0].read_bytes() for kind in ('bin', 'wav'))
     if sha(image) != files['bin'][1] or sha(wav) != files['wav'][1]:
         parser.error('Release files do not match their manifest')
+    try:
+        check_pattern_format(image, manifest.get('pattern_format'))
+    except ValueError as exc:
+        parser.error(str(exc))
     if manifest.get('installable') is not True:
         parser.error('Only installable releases can become a Studio patch')
     version = tuple(int(part) for part in manifest['updater_transport_version'].split('.'))

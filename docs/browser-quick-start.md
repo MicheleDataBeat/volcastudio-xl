@@ -1,6 +1,6 @@
 # VolcaStudio XL Browser App quick start
 
-Prepare and send a sample kit with VolcaStudio XL Browser App 1.1.0, a locally
+Prepare and send a sample kit with VolcaStudio XL Browser App 1.2.0, a locally
 installed application that opens in Google Chrome. No terminal is needed.
 
 ## 1. What you need
@@ -8,10 +8,10 @@ installed application that opens in Google Chrome. No terminal is needed.
 - A computer with Windows 10/11 x64, macOS on Apple silicon or Linux x86-64
   (glibc 2.35 or later).
 - **Google Chrome** — free from google.com/chrome.
-- An original **Korg Volca Sample** (first generation) running DataBeat OS 1.0 for
-  patterns and grooves. To install DataBeat OS 1.0, download Korg's official
+- An original **Korg Volca Sample** (first generation) running DataBeat OS 1.1 for
+  patterns and grooves. To install DataBeat OS 1.1, download Korg's official
   `volcasample_updater_1_42.zip` from korg.com and add it in **Firmware** with
-  **Choose the Korg 1.42 updater…**: the Browser App builds DataBeat OS 1.0 from it
+  **Choose the Korg 1.42 updater…**: the Browser App builds DataBeat OS 1.1 from it
   and checks the result. Studio contains no firmware.
 - A **3.5 mm audio cable** from the computer's headphone/line output to the
   Volca's **SYNC IN** socket.
@@ -115,6 +115,10 @@ saved bank, tick the memories to replace and choose **Restore selected memories�
 Review the destinations before confirming. The extra current snapshot needs
 **Restore snapshot…** and an explicit destination. Check a restored memory
 on the Volca after **Signals sent**.
+
+Banks from DataBeat OS 1.0 or from the earlier XL firmware restore only after
+conversion: in **Memory**, **Convert to DataBeat OS 1.1** writes a new bank from
+them. **Guide & manual** explains each step.
 
 **Do not audition pattern SYRO WAVs through speakers or headphones.** To prepare
 files without sending, choose **Download selected SYRO files…**. For the current

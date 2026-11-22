@@ -1,6 +1,6 @@
 # VolcaStudio XL Browser App: guida rapida
 
-Prepara e invia un kit di campioni con VolcaStudio XL Browser App 1.1.0,
+Prepara e invia un kit di campioni con VolcaStudio XL Browser App 1.2.0,
 un’applicazione installata sul computer che si apre in Google Chrome. Non serve
 il terminale.
 
@@ -10,10 +10,10 @@ il terminale.
   (glibc 2.35 o successiva).
 - **Google Chrome**, gratuito da google.com/chrome.
 - Una **Korg Volca Sample** originale (prima generazione); per pattern e groove
-  serve DataBeat OS 1.0. Per installare DataBeat OS 1.0 scarica da korg.com
+  serve DataBeat OS 1.1. Per installare DataBeat OS 1.1 scarica da korg.com
   l’aggiornamento ufficiale Korg `volcasample_updater_1_42.zip` e aggiungilo
   nella sezione **Firmware** con **Choose the Korg 1.42 updater…**: la Browser App
-  crea DataBeat OS 1.0 a partire da quel file e verifica il risultato.
+  crea DataBeat OS 1.1 a partire da quel file e verifica il risultato.
   Studio non contiene firmware.
 - Un **cavo audio jack 3,5 mm** dall'uscita cuffie/linea del computer alla presa
   **SYNC IN** della Volca.
@@ -122,6 +122,10 @@ salvato, seleziona le memorie da sostituire e scegli **Restore selected memories
 Controlla le destinazioni prima di confermare. Per l’istantanea del pattern in
 modifica usa **Restore snapshot…** e scegli una destinazione. Dopo **Signals sent**,
 controlla sulla Volca una memoria ripristinata.
+
+I banchi di DataBeat OS 1.0 o del firmware XL precedente si ripristinano solo
+dopo la conversione: in **Memory**, **Convert to DataBeat OS 1.1** ne scrive un
+banco nuovo. **Guide & manual** spiega ogni passo, anche in italiano.
 
 **Non ascoltare i WAV SYRO dei pattern attraverso casse o cuffie.** Per preparare
 i file senza inviarli, scegli **Download selected SYRO files…**. Per l'istantanea

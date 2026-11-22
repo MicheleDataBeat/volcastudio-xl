@@ -91,6 +91,7 @@ class Workspace:
         self.saved_groove = None
         self.saved_kit = None
         self._catalog = None
+        self.manual_root = None   # None: the manual shipped in the package
         self._draft = self._read_draft()
         from .exports import PreparedExports
         self.exports = PreparedExports(self.cache_dir)
@@ -900,9 +901,11 @@ class Workspace:
 
     def describe_bank(self):
         from ..pattern_format import (predictability, PREDICTABILITY_MASKS,
-                                      INTERNAL_PREDICTABILITY_MASKS, motion_value, microtiming)
+                                      INTERNAL_PREDICTABILITY_MASKS, motion_value, microtiming,
+                                      bar_filter, echo_ratchet, step_echo, step_hits, validate_lmx5,
+                                      ECHO_NAMES, step_echo_states, validate_lmx6)
         from ..pattern_transfer import pattern_targets
-        from ..patterns import FIRMWARE_LABELS
+        from ..patterns import FIRMWARE_LABELS, LMX5_PROFILE, LMX6_PROFILE
         if self.bank is None:
             return {'loaded': False, 'label': None, 'patterns': [], 'stored': []}
         rows = []
@@ -918,9 +921,13 @@ class Workspace:
                 except ValueError:
                     continue
                 row['compatible_profiles'].append(firmware)
-            if pattern.firmware in ('lumon-xl', 'lumon-xl-internal'):
+            if pattern.firmware in ('lumon-xl', 'lumon-xl-internal', LMX5_PROFILE, LMX6_PROFILE):
                 try:
-                    masks = INTERNAL_PREDICTABILITY_MASKS if pattern.firmware == 'lumon-xl-internal' else PREDICTABILITY_MASKS
+                    masks = PREDICTABILITY_MASKS if pattern.firmware == 'lumon-xl' else INTERNAL_PREDICTABILITY_MASKS
+                    if pattern.firmware == LMX5_PROFILE:
+                        validate_lmx5(pattern)
+                    if pattern.firmware == LMX6_PROFILE:
+                        validate_lmx6(pattern)
                     for part in range(1, 11):
                         modes = predictability(pattern, part)
                         motion = sum(1 for step in range(1, 17) for param in range(11)
@@ -930,6 +937,24 @@ class Workspace:
                                              'predictability_masks': [''.join('X' if masks[m] & (1 << bar) else '0' for bar in range(8)) for m in modes],
                                              'microtiming': list(microtiming(pattern, part)),
                                              'motion_cells': motion})
+                        if pattern.firmware == LMX5_PROFILE:
+                            # DataBeat OS 1.1 fields; the page does not draw them yet.
+                            settings = echo_ratchet(pattern, part)
+                            row['parts'][-1].update({
+                                'bars': ''.join('X' if plays else '0' for plays in bar_filter(pattern, part)),
+                                'echo_steps': ''.join('X' if on else '0' for on in step_echo(pattern, part)),
+                                'hits_steps': list(step_hits(pattern, part)),
+                                'echoes': settings['echoes'], 'echo_spacing': settings['spacing_name'],
+                                'ratchet_hits': settings['hits']})
+                        if pattern.firmware == LMX6_PROFILE:
+                            # Echo A/B fields of DataBeat OS 1.1; the page does not draw them yet.
+                            settings = echo_ratchet(pattern, part)
+                            row['parts'][-1].update({
+                                'bars': ''.join('X' if plays else '0' for plays in bar_filter(pattern, part)),
+                                'echo_states': [ECHO_NAMES[state] for state in step_echo_states(pattern, part)],
+                                'hits_steps': list(step_hits(pattern, part)),
+                                'echoes': settings['echoes'], 'echo_spacing': settings['spacing_name'],
+                                'echo_spacing_b': settings['spacing_b_name'], 'ratchet_hits': settings['hits']})
                 except ValueError as exc:
                     row['error'] = str(exc)
             rows.append(row)
@@ -987,7 +1012,7 @@ class Workspace:
     def pattern_profile(firmware):
         from ..patterns import FIRMWARE_LABELS
         if firmware not in FIRMWARE_LABELS:
-            raise ValueError('Choose the DataBeat OS 1.0 pattern format.')
+            raise ValueError('Choose the DataBeat OS 1.1 pattern format.')
         return firmware
 
     def reset_bank(self, slots, firmware=PATTERN_PROFILE):
@@ -1031,6 +1056,75 @@ class Workspace:
         saved = save_bank(path, _valid_frames(frames))
         self.set_bank(load_bank(saved), saved.name, saved)
         return {'path': str(saved), 'name': saved.name}
+
+    # ---------------------------------------------------------------- conversion
+    def conversion_preview(self):
+        """The shared backend's plan for the loaded bank; nothing is changed."""
+        from ..bank_names import suggested_name
+        from ..browser_conversion import describe_plan
+        with self.lock:
+            bank, label = (list(self.bank) if self.bank is not None else None), self.bank_label
+        if bank is None:
+            raise ValueError('Open a bank or a Volca backup first.')
+        result = describe_plan(bank)
+        result.update(label=label, suggested_name=suggested_name(
+            label, lambda name: os.path.lexists(self.config.patterns / f'{name}.vspatterns')))
+        return result
+
+    def convert_bank(self, request):
+        """Convert the loaded bank into a NEW bank file; the original is never changed."""
+        from ..browser_conversion import convert
+        from ..patterns import save_bank, load_bank
+        if not isinstance(request, dict):
+            raise ValueError('Invalid conversion request.')
+        with self.lock:
+            bank = list(self.bank) if self.bank is not None else None
+        if bank is None:
+            raise ValueError('Open a bank or a Volca backup first.')
+        path = self.new_bank_path(request.get('name'))
+        patterns, summary = convert(bank, request)
+        if not summary['converted']:
+            return dict(summary, written=False, path=None, name=None,
+                        message='No memory was converted, so no new bank was written.')
+        saved = save_bank(path, patterns)
+        self.set_bank(load_bank(saved), saved.name, saved)
+        return dict(summary, written=True, path=str(saved), name=saved.name, bank=self.describe_bank())
+
+    def archived_korg_updater(self):
+        from ..firmware import korg_updater_path
+        path = korg_updater_path(self.config)
+        if path is None:
+            raise ValueError('Add the Korg volca sample 1.42 updater in Firmware first, or choose the updater file.')
+        return path
+
+    def factory_name(self, factory_set):
+        """A new, unused name for a rebuilt set of Korg factory patterns (the Desktop App offers the same one)."""
+        from .. import bank_conversion
+        from ..bank_names import suggested_name
+        stem = bank_conversion.FACTORY_SET_NAMES[bank_conversion.factory_set_number(factory_set)]
+        return suggested_name(stem, lambda name: os.path.lexists(self.config.patterns / f'{name}.vspatterns'))
+
+    def factory_names(self):
+        """The suggested name for each set, keyed by set number; the page uses the one of the set the user chose."""
+        from .. import bank_conversion
+        return {str(number): self.factory_name(number) for number in bank_conversion.FACTORY_SETS}
+
+    def factory_patterns(self, name, factory_set=None, updater=None):
+        """Rebuild the chosen set (1 or 2) of Korg factory patterns as a NEW DataBeat OS 1.1 bank from the user's updater.
+
+        Without a set chosen by the user nothing is read or written.
+        """
+        from .. import bank_conversion
+        from ..browser_conversion import parse_factory_set
+        from ..patterns import save_bank, load_bank
+        factory_set = parse_factory_set(factory_set)
+        path = self.new_bank_path(name)
+        patterns = bank_conversion.factory_bank(updater if updater is not None else self.archived_korg_updater(),
+                                                factory_set=factory_set)
+        saved = save_bank(path, patterns)
+        self.set_bank(load_bank(saved), saved.name, saved)
+        return {'path': str(saved), 'name': saved.name, 'memories': len(patterns), 'factory_set': factory_set,
+                'set_label': bank_conversion.FACTORY_SET_LABELS[factory_set], 'bank': self.describe_bank()}
 
     # ------------------------------------------------------------------- grooves
     def catalog(self):

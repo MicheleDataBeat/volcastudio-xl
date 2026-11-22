@@ -17,6 +17,17 @@ def xdg(variable, fallback):
     return home / fallback
 
 
+def pattern_library(config):
+    """The pattern library (``config.patterns``), created first if it does not exist yet.
+
+    Every Desktop App dialog that opens or saves a pattern bank starts here. A file dialog given a folder that does
+    not exist starts somewhere else (the home folder), so the folder must exist before the dialog opens.
+    """
+    folder = Path(config.patterns)
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
 def setting_path(value):
     return Path(value).expanduser().resolve()
 

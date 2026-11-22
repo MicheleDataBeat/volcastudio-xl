@@ -1,6 +1,6 @@
 # VolcaStudio XL Desktop App
 
-This guide describes **VolcaStudio XL Desktop App 1.1.0**, the native desktop
+This guide describes **VolcaStudio XL Desktop App 1.2.0**, the native desktop
 app of VolcaStudio XL. It shares saved kits, libraries, banks, firmware and the
 musical backend with the [Browser App](browser.md) (Chrome). Each app has its
 own controls and draft selection.
@@ -31,15 +31,31 @@ scroll when needed.
   selected memories, or capture an optional pattern backup with **Capture
   pattern backup…** through MIDI OUT and audio IN on the computer. Backup is not
   a prerequisite for reset or restore. The Patterns selector shows the
-  **DataBeat OS 1.0 pattern format**, the format of DataBeat OS 1.0. Memories in
+  **DataBeat OS 1.1 pattern format**, the format of DataBeat OS 1.1. Memories in
   another format stay in the bank; they are not sent. **Select compatible
   memories** selects the stored memories that can be restored. A
   current-buffer-only snapshot needs its own destination memory.
   See [pattern banks](patterns.md).
+  **Convert to DataBeat OS 1.1…** opens the conversion window with the open
+  bank, or with a bank or backup you open there. Each memory shows its format
+  and what the conversion does with it, with the reason for every refusal. A
+  part whose Echo spacing is dotted 1/4 or one bar has no equivalent in
+  DataBeat OS 1.1: choose its replacement spacing yourself. Nothing is chosen
+  for you, and a memory without its choices stays as it is. **Convert and save
+  as a new bank…** writes a new file, never over an existing one, and opens it
+  in Patterns; the original file stays as it is. When no memory converts, it
+  saves nothing and says so. The Korg 1.42 updater holds two sets of ten
+  factory patterns. Choose **Set 1** or **Set 2** in the selector (nothing is
+  chosen for you, and the button stays disabled until you choose), then
+  **Rebuild Korg factory patterns…** reads that set from the updater added in
+  04 / Firmware (or asks for the updater file when none was added) and saves
+  it as a new DataBeat OS 1.1 bank. See
+  [converting your patterns](../volcastudio/data/manual/a05-converting-patterns.md)
+  and [back to factory state](../volcastudio/data/manual/a08-back-to-factory-state.md).
 - **03 / Grooves:** tick one or several pattern memories (or use
   **All 10 patterns**), then choose a template per part. The same assignments
   apply to every selected memory. Memory selections stay synchronized with
-  Patterns, and the templates target the DataBeat OS 1.0 pattern format. Search
+  Patterns, and the templates target the DataBeat OS 1.1 pattern format. Search
   the template dropdowns by name. Preserve mode needs a local copy of every
   selected memory; reset + groove needs no bank or backup.
   **3 / Apply templates & save bank…** creates a new file offline. Then choose
@@ -52,11 +68,16 @@ scroll when needed.
   official `volcasample_updater_1_42.zip` from Korg's
   [volca sample download page](https://www.korg.com/us/support/download/software/0/370/1475/)
   and choose **Add Korg 1.42 updater…**. The Desktop App builds
-  **DataBeat OS 1.0** from it on your computer, checks the result and keeps the
-  Korg updater. The list shows **DataBeat OS 1.0** and **Korg volca sample
+  **DataBeat OS 1.1** from it on your computer, checks the result and keeps the
+  Korg updater. The list shows **DataBeat OS 1.1** and **Korg volca sample
   1.42**, for restoring Korg's firmware. Select one, then **Begin
   update…**. See the [firmware guide](firmware.md) and the
-  [DataBeat OS manual](databeat-os-manual.md).
+  [DataBeat OS manual](../volcastudio/data/manual/b01-what-changes.md).
+- **05 / Manual:** the manual of VolcaStudio XL and DataBeat OS 1.1, chapter by
+  chapter, in English and Italian, with a search field. **Manual: converting patterns** in the
+  conversion window opens the chapter on conversion. The same chapters are in
+  the Browser App's **Guide & manual** and on the
+  [download page](https://micheledatabeat.github.io/volcastudio-xl-releases/docs/manual/index.html).
 
 Choose **Audio output** before previewing or sending. The Desktop App uses that
 output for both: do not preview samples through an output connected to
@@ -102,7 +123,7 @@ Updating the Desktop App keeps your Studio library and settings.
 
 **04 / Firmware** accepts only the official Korg 1.42 updater, as downloaded
 (zip) or the `volcasample_sys_0142.wav` inside it; any other file is refused
-and nothing is saved. It offers only DataBeat OS 1.0 and Korg volca sample 1.42.
+and nothing is saved. It offers only DataBeat OS 1.1 and Korg volca sample 1.42.
 Every transfer shows a separate confirmation first.
 
 ## Reopen, edit and send a kit

@@ -3,7 +3,9 @@
   "version": 1,
   "firmware": [
     "lumon-xl",
-    "lumon-xl-internal"
+    "lumon-xl-internal",
+    "databeat-os-1.1",
+    "databeat-os-1.1-lmx6"
   ],
   "range": [
     -15,

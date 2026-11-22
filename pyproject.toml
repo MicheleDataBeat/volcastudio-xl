@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "volcastudio"
 # PEP 440 form of volcastudio.__version__.
-version = "1.1.0"
+version = "1.2.0"
 requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]

@@ -7,9 +7,11 @@ backup without a MIDI OUT hardware modification.
 Stored slots are copied from flash, so one valid session may contain patterns
 in more than one format. Studio retains all eleven payloads exactly and labels
 each format separately; this does not permit combining different session IDs.
-Studio restores only memories in the DataBeat OS 1.0 pattern format; memories in
-another format stay in the bank byte for byte but cannot be restored. See
-[pattern banks](patterns.md) for the managed archive and memory selection.
+Studio restores memories in the DataBeat OS 1.1 pattern format and Korg
+patterns; memories in another format stay in the bank byte for byte and are
+restored only after Studio converts the bank. See
+[pattern banks](patterns.md) for the managed archive, memory selection and
+conversion.
 
 The export contains stored slots 0–9 and a separate snapshot of the current
 edit buffer. Every pattern retains all 2624 bytes, including DataBeat OS microtiming,

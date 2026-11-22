@@ -27,3 +27,7 @@ with a version error. The Korg WAV itself stays unchanged.
 
 Studio can report that the signal was sent; **End on the instrument** confirms
 that the update completed.
+
+To keep DataBeat OS 1.1 and load Korg's factory patterns instead, Studio
+rebuilds them from your Korg updater as a DataBeat OS 1.1 bank: see
+[back to factory state](../volcastudio/data/manual/a08-back-to-factory-state.md).

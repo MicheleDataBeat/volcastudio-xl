@@ -74,15 +74,41 @@ class ReleaseSiteTests(unittest.TestCase):
         self.assertNotIn('<p>', rendered)
 
     def test_firmware_manual_and_pattern_guide_are_linked_locally(self):
+        # Studio 1.2 (owner's decision, 22 Nov 2026): one source for the manual. Every chapter of the manual inside
+        # the apps is a page of the site, and the DataBeat OS manual page lists the chapters about DataBeat OS 1.1.
+        from volcastudio import manual
         output, _ = self.build('--download-base', BASE)
-        manual = (output / 'docs/databeat-os.html').read_text()
-        self.assertIn('DataBeat OS 1.0', manual)
-        self.assertIn('id="patterns-and-studio"', manual)
-        self.assertIn('href="patterns.html"', manual)
+        chapters = manual.chapters()
+        firmware_part = [chapter for chapter in chapters if 'DataBeat OS' in chapter.part]
+        self.assertGreaterEqual(len(firmware_part), 10)
+        page = (output / 'docs/databeat-os.html').read_text()
+        self.assertIn('DataBeat OS 1.1', page)
+        for chapter in firmware_part:
+            self.assertIn(f'href="manual/{chapter.file[:-3]}.html"', page)
+        for chapter in (manual.index(), *chapters):
+            self.assertIn(f'id="{manual.heading_ids(chapter.text)[0]}"',
+                          (output / 'docs/manual' / (chapter.file[:-3] + '.html')).read_text(), chapter.file)
+        # Every local link of every generated page leads to a file of the site and to a heading it has.
+        pages = sorted((output / 'docs').rglob('*.html'))
+        self.assertGreater(len(pages), len(chapters) + 10)
+        checked = 0
+        for source in pages:
+            text = source.read_text()
+            for href in re.findall(r'href="([^"]+)"', text):
+                if re.match(r'https?://', href):
+                    continue
+                target, _, anchor = href.partition('#')
+                path = (source.parent / target).resolve() if target else source
+                self.assertTrue(path.is_file(), (source.relative_to(output), href))
+                if anchor:
+                    self.assertIn(f'id="{anchor}"', path.read_text(), (source.relative_to(output), href))
+                checked += 1
+        self.assertGreater(checked, 200)
         patterns = (output / 'docs/patterns.html').read_text()
-        self.assertIn('DataBeat OS 1.0 pattern format', patterns)
+        self.assertIn('DataBeat OS 1.1 pattern format', patterns)
         self.assertNotIn('Convert bank offline', patterns)
-        self.assertIn('href="databeat-os.html"', (output / 'docs/firmware.html').read_text())
+        self.assertIn('href="manual/a05-converting-patterns.html"', patterns)
+        self.assertIn('href="manual/b01-what-changes.html"', (output / 'docs/firmware.html').read_text())
 
     def test_generated_site_uses_current_names_only(self):
         output, _ = self.build('--download-base', BASE)
@@ -115,8 +141,8 @@ class ReleaseSiteTests(unittest.TestCase):
         firmware = (output / 'docs/firmware.html').read_text()
         self.assertIn('https://www.korg.com/us/support/download/software/0/370/1475/', firmware)
         self.assertIn('volcasample_updater_1_42.zip', firmware)
-        self.assertIn('href="databeat-os.html"', firmware)
-        self.assertIn('dAtAbEAt OS', (output / 'docs/databeat-os.html').read_text())
+        self.assertIn('href="manual/b01-what-changes.html"', firmware)
+        self.assertIn('dAtAbEAt OS', (output / 'docs/manual/b01-what-changes.html').read_text())
         index = (output / 'index.html').read_text()
         self.assertIn('docs/firmware.html', index)
         self.assertNotIn('1.0.1', index + (output / 'site.js').read_text())

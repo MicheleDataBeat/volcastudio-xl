@@ -90,7 +90,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then python tools/build_syro.py --compiler gcc; else python tools/build_syro.py; fi
 
       - name: Source tests (helper, launcher, real Chrome end to end)
-        run: python -m unittest tests.test_wmc_service tests.test_wmc_browser -v
+        run: python -m unittest tests.test_wmc_service tests.test_wmc_browser tests.test_browser_conversion_chromium -v
 
       - name: Build the application
         run: python tools/build_wmc.py --ffmpeg "$FFMPEG" --ffprobe "$FFPROBE" --licenses ffmpeg-licenses --archive | tee build-result.json

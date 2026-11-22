@@ -5,7 +5,7 @@
 
 **VolcaStudio XL Browser App** (the Browser App) is a locally installed edition of
 VolcaStudio XL that opens in Google Chrome. This guide describes
-**VolcaStudio XL Browser App 1.1.0**. Use it to prepare sample kits, transpose
+**VolcaStudio XL Browser App 1.2.0**. Use it to prepare sample kits, transpose
 samples, send kits, back up and restore DataBeat OS pattern banks, apply grooves
 and update firmware. It runs on Windows x64, macOS on Apple silicon and Linux x86-64.
 
@@ -28,7 +28,7 @@ On a narrow screen, scroll tables sideways to read every column.
 
 | | Windows 10/11 (x64) | macOS (Apple silicon) | Linux (x86-64) |
 | --- | --- | --- | --- |
-| Download | `VolcaStudio-XL-Browser-1.1.0-windows-x64.zip` | `VolcaStudio-XL-Browser-1.1.0-macos-arm64.zip` | `VolcaStudio-XL-Browser-1.1.0-linux-x86_64.tar.gz` |
+| Download | `VolcaStudio-XL-Browser-1.2.0-windows-x64.zip` | `VolcaStudio-XL-Browser-1.2.0-macos-arm64.zip` | `VolcaStudio-XL-Browser-1.2.0-linux-x86_64.tar.gz` |
 | Install | Right-click → **Extract All**, keep the folder (e.g. in Documents) | Open the ZIP, drag **VolcaStudio XL Browser App** to **Applications** | Extract the archive, keep the folder |
 | Open | Double-click **VolcaStudio XL Browser App.exe** | Open **VolcaStudio XL Browser App** in Applications | Double-click **VolcaStudio XL Browser App** (or right-click → *Run as a program*) |
 | First opening | If *Windows protected your PC* appears: **More info → Run anyway** | If macOS cannot verify the developer: **System Settings → Privacy & Security → Open Anyway** | Browser App → **Connections → Add the Browser App to the applications menu** (optional) |
@@ -78,10 +78,11 @@ visual celebrations and respects reduced-motion settings.
 | --- | --- | --- |
 | **01 Gathering** | Samples | Libraries, selection, listening, workbench (draft), varispeed, key alignment, save and send a kit |
 | **02 Commons** | Samples → Manage kits… | Saved kits: open to edit, open a copy, check offline, send, export/import ZIP, archive and restore |
-| **03 Memory** | Patterns | Open/save/download banks, neutral reset, restore memories or the current snapshot, DataBeat OS audio backup, decode a recording |
+| **03 Memory** | Patterns | Open/save/download banks, neutral reset, restore memories or the current snapshot, DataBeat OS audio backup, decode a recording, convert a bank to DataBeat OS 1.1, rebuild the Korg factory patterns |
 | **04 Movement** | Grooves | Stored memories or a current snapshot, Preserve or Reset + groove, templates per part, review, save, send, inspect the catalogue |
 | **05 Firmware** | Firmware | Add the Korg updater, inspect each image’s checksum and status, follow the update procedure |
 | **06 Connections** | Audio output field | Transfer output, backup input, MIDI output, installation and storage checks |
+| **? Guide & manual** | 05 / Manual | The short guide, then the manual of VolcaStudio XL and DataBeat OS 1.1 in English and Italian, with a search field |
 
 ### Gathering: build a sample kit
 
@@ -199,7 +200,7 @@ the list below; restoring never overwrites a kit with the same name.
 ### Memory: back up patterns
 
 Backups contain ten pattern memories and a separate current-edit snapshot. They
-do not contain sample audio or all GLOBAL settings. DataBeat OS 1.0 is required.
+do not contain sample audio or all GLOBAL settings. DataBeat OS is required.
 
 1. Connect a computer USB-MIDI output to the Volca’s **MIDI IN** and the Volca’s
    **headphone** output to a computer audio input.
@@ -224,9 +225,10 @@ that are absent from the bank will be lost. Sample audio and GLOBAL settings
 are untouched.
 
 1. Open a saved bank or choose **Open a file…**. **Destination firmware** shows
-   **DataBeat OS 1.0 pattern format**, the format of DataBeat OS 1.0 on the Volca.
+   **DataBeat OS 1.1 pattern format**, the format of DataBeat OS 1.1 on the Volca.
    This choice does not install firmware. Memories in another format remain in
-   the bank byte for byte and cannot be selected for restore.
+   the bank byte for byte and cannot be selected for restore until you
+   [convert the bank](#memory-convert-a-bank-to-databeat-os-11).
 2. Tick the memories to replace (**All compatible** ticks every restorable
    memory) and choose **Restore selected memories…**.
 3. Review the destinations and chosen SYNC IN output, then confirm. After
@@ -234,7 +236,7 @@ are untouched.
 
 The current snapshot stays in the file unless you choose **Restore snapshot…**
 and an explicit destination. **Create neutral patterns** prepares empty
-patterns in the DataBeat OS 1.0 pattern format offline; it sends nothing until
+patterns in the DataBeat OS 1.1 pattern format offline; it sends nothing until
 you restore them. *Also reset the current edit buffer through MIDI* is optional
 and is available only for these neutral patterns. **That option discards unsaved
 edits in the Volca's live edit buffer**, after replacing the selected stored memories.
@@ -249,9 +251,34 @@ actions download a ZIP with the pattern data, SYRO WAVs and manifest, without
 playing anything. The downloaded files do not perform the optional MIDI reset
 of the live edit buffer. See [pattern banks](patterns.md) for the managed archive.
 
+### Memory: convert a bank to DataBeat OS 1.1
+
+DataBeat OS 1.1 plays patterns in its own format. **Convert to DataBeat OS 1.1**
+in Memory turns a bank from DataBeat OS 1.0, from the earlier XL firmware (LMX2)
+or from the Korg firmware into a new DataBeat OS 1.1 bank.
+
+1. Open the bank or a Volca backup, then choose **Review the loaded bank**.
+   Each memory and the current snapshot show their source and what conversion
+   does with them; nothing is written yet.
+2. A part whose Echo spacing is dotted 1/4 or one bar has no equivalent in
+   DataBeat OS 1.1. Its selector starts empty, and you choose the new spacing.
+   A memory without all its choices stays as it was.
+3. Enter a **New bank name** and choose **Convert to a new bank**. The Browser
+   App writes a new bank, never changes the original file and opens the new
+   bank. When no memory converts, it writes nothing and says so. The summary
+   lists what converted, what stayed unchanged, what waits for a choice and
+   what was refused, with every reason.
+
+Your Korg 1.42 updater holds two sets of ten factory patterns. In **Set**,
+choose **Set 1** or **Set 2**; the Browser App chooses neither for you, and
+both buttons wait for your choice. **Rebuild Korg factory patterns** then turns
+that set of the updater added in Firmware, or of the file you give **From the
+updater file…**, into a new DataBeat OS 1.1 bank. See [converting your patterns](../volcastudio/data/manual/a05-converting-patterns.md)
+and [back to factory state](../volcastudio/data/manual/a08-back-to-factory-state.md).
+
 ### Movement: apply grooves
 
-The groove editor works on DataBeat OS 1.0 patterns and changes only their
+The groove editor works on DataBeat OS 1.1 patterns and changes only their
 microtiming bytes.
 
 1. Choose **Pattern source → Stored memories**, then tick memories or choose
@@ -303,12 +330,13 @@ Updater 1.42** (`volcasample_updater_1_42.zip`) from Korg's
 [volca sample download page](https://www.korg.com/us/support/download/software/0/370/1475/),
 then choose **Choose the Korg 1.42 updater…** in **Firmware**. Choose the zip
 unchanged, or the `volcasample_sys_0142.wav` inside it. The Browser App builds
-**DataBeat OS 1.0** on this computer and checks the result. The archive then lists
-two entries: **DataBeat OS 1.0** and **Korg volca sample 1.42** (to return to
+**DataBeat OS 1.1** on this computer and checks the result. The archive then lists
+two entries: **DataBeat OS 1.1** and **Korg volca sample 1.42** (to return to
 Korg's firmware). Select an entry to see its status, SHA-256, duration and
 provenance, then choose **Begin update…** to review the procedure. Installing
 Studio alone does not update the Volca. See the [firmware guide](firmware.md)
-and, for the instrument's features, the [DataBeat OS manual](databeat-os-manual.md).
+and, for the instrument's features, the [DataBeat OS manual](../volcastudio/data/manual/b01-what-changes.md)
+(also in **Guide & manual**).
 
 Before sending, connect the chosen computer output directly to **SYNC IN**,
 disconnect speakers and headphones from that output, stop other computer audio
@@ -319,7 +347,7 @@ buttons. Keep a backup of your DataBeat OS patterns. The confirmation lists each
 step; **Cancel — keep the Volca as it is** is selected by default. Choose
 **Send firmware signal** only when the Volca is ready. Do not interrupt the signal
 or switch off the instrument. Wait for **End** on the Volca, then restart and check
-its version by powering on while holding **REC**. At startup, DataBeat OS 1.0
+its version by powering on while holding **REC**. At startup, DataBeat OS 1.1
 scrolls `dAtAbEAt OS` on the display. **Signals sent** confirms computer playback,
 not successful installation.
 

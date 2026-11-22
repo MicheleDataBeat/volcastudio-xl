@@ -1,5 +1,59 @@
 # Changelog
 
+## 1.2.0 — 22 November 2026
+
+- One firmware entry: **DataBeat OS 1.1**. In **Firmware**, add the Korg volca
+  sample System Updater 1.42 you downloaded; Studio builds DataBeat OS 1.1 from
+  it on your computer and checks the result against its pinned SHA-256
+  (image `5d2dd053…4ef1`, updater WAV `b0fa3052…bf8c`). **Korg volca sample
+  1.42** stays in the list for returning to Korg's firmware. The list shows
+  each entry as its name and version: **DataBeat OS 1.1**, **Korg volca sample
+  1.42**.
+- For a Volca that stays on DataBeat OS 1.0, **VolcaStudio XL 1.1.0** builds
+  DataBeat OS 1.0 from the same updater and stays on the download page, under
+  **All versions and release notes**.
+- One pattern format for restores, neutral patterns and grooves: the
+  **DataBeat OS 1.1 pattern format**. Banks in other formats open with every
+  byte kept. Korg patterns restore as they are.
+- **Convert to DataBeat OS 1.1** in both apps (Desktop App: **Patterns**;
+  Browser App: **Memory**) turns Korg patterns, patterns from the earlier XL
+  firmware (LMX2) and patterns from DataBeat OS 1.0 (LMX3) into a new
+  DataBeat OS 1.1 bank. Each memory converts exactly or stays as it was, and
+  the summary lists every reason. A part whose Echo spacing is dotted 1/4 or one
+  bar waits for the spacing you choose. Nothing is preselected, and a memory
+  without its choices stays as it was. The original file never changes, and
+  when no memory converts Studio writes nothing.
+- **Rebuild Korg factory patterns** reads the factory patterns from your own
+  Korg 1.42 updater. The updater holds two sets of ten, set 1 and set 2. Choose
+  **Set 1** or **Set 2** next to the button first: nothing is preselected, and
+  the button waits for your choice. Studio saves that set as a DataBeat OS 1.1
+  bank, memories 1–10. The patterns come from your copy of the updater: Studio
+  contains no Korg data.
+- The manual is inside both apps, in English and Italian: **05 / Manual** in
+  the Desktop App, **Guide & manual** in the Browser App, with a search field.
+  It covers VolcaStudio XL and what DataBeat OS 1.1 adds, moves or removes
+  compared with the Korg firmware. It replaces the separate DataBeat OS manual
+  of 1.1.0; the download page publishes its English chapters.
+- From a source checkout, `python -m volcastudio.convert IN_BANK OUT_BANK`
+  converts a bank the same way, with `--choice` for each spacing; like the
+  apps, it writes nothing when no memory converts.
+
+**Fixed**
+
+- Desktop App: the progress bar label was light text on a light fill. The
+  words over the fill were hard to read, and on a full bar, such as "All
+  signals sent … · 100%" after a kit transfer, the label almost disappeared.
+  The label now reads at any fill.
+- Desktop App: on a new installation Studio's patterns folder did not exist
+  yet, so the dialogs for opening a bank, saving a bank copy, capturing or
+  decoding a backup and saving a groove bank started in another folder. They
+  now start in the patterns folder, which Studio creates when needed.
+- Firmware: both apps showed an internal status code for each entry, in the
+  list and in the details, and the Desktop App showed the entry's raw data in
+  the details and in the confirmation before an update. The details now start
+  with the entry's name and version and a sentence saying what it is, without
+  the status code.
+
 ## 1.1.0 — 30 October 2026
 
 - Two editions: the VolcaStudio XL Desktop App and the VolcaStudio XL Browser

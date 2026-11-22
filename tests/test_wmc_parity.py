@@ -390,7 +390,7 @@ class WMCParityTests(unittest.TestCase):
                                    headers={'X-WMC-Name': 'fixture.vspatterns'})
         original = [item['sha256'] for item in uploaded['patterns']]
         direct_stored = self.root / 'direct-stored'
-        prepare_patterns([bank[1], bank[7]], direct_stored, self.helper.config.syro_dir, 'lumon-xl-internal')
+        prepare_patterns([bank[1], bank[7]], direct_stored, self.helper.config.syro_dir, 'databeat-os-1.1-lmx6')
         result = self.finish('/api/patterns/export-signals', {'slots': '2,8'})
         files = self.assert_archive_matches(result, direct_stored)
         self.assertEqual(result['manifest']['slots'], [1, 7])
@@ -402,7 +402,7 @@ class WMCParityTests(unittest.TestCase):
                                     {'slots': '', 'current_destination': value})
         self.assert_refused('POST', '/api/patterns/export-signals', {'slots': ''})
         direct_current = self.root / 'direct-current'
-        prepare_patterns([bank[-1]], direct_current, self.helper.config.syro_dir, 'lumon-xl-internal', 6)
+        prepare_patterns([bank[-1]], direct_current, self.helper.config.syro_dir, 'databeat-os-1.1-lmx6', 6)
         current = self.finish('/api/patterns/export-signals', {'slots': '', 'current_destination': 7})
         files = self.assert_archive_matches(current, direct_current)
         self.assertEqual(set(files), {'pattern-06.bin', 'pattern-06.wav', 'manifest.json'})

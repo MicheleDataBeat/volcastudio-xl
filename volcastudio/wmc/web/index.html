@@ -26,7 +26,7 @@
     <label class="switch" title="Animations and celebrations">
       <input type="checkbox" id="motion-toggle"> <span>Motion</span>
     </label>
-    <button type="button" class="quiet" id="help-button" data-go="guide">Guide</button>
+    <button type="button" class="quiet" id="help-button" data-go="guide">Guide &amp; manual</button>
     <button type="button" class="quiet" id="close-button">Close Browser App</button>
   </div>
 </header>
@@ -41,7 +41,7 @@
   <button type="button" data-space="movement"><span class="num">04</span> Movement <small>grooves</small></button>
   <button type="button" data-space="firmware"><span class="num">05</span> Firmware <small>Korg updater</small></button>
   <button type="button" data-space="connections"><span class="num">06</span> Connections <small>audio &amp; MIDI</small></button>
-  <button type="button" data-space="guide"><span class="num">?</span> Guide <small>how it works</small></button>
+  <button type="button" data-space="guide"><span class="num">?</span> Guide &amp; manual <small>how it works</small></button>
 </nav>
 
 <main id="main" tabindex="-1">
@@ -173,7 +173,7 @@
   <div class="row">
     <label>Destination firmware
       <select id="pattern-firmware" aria-label="Installed destination firmware">
-        <option value="lumon-xl-internal">DataBeat OS 1.0 pattern format</option>
+        <option value="databeat-os-1.1-lmx6">DataBeat OS 1.1 pattern format</option>
       </select>
     </label>
     <span class="hint">Choose the firmware on your Volca. Reset, restore and signal export use this format.</span>
@@ -241,6 +241,39 @@
       <p class="hint">Decoding reads an existing mono PCM16 recording of a DataBeat OS backup; it does not trigger one.</p>
     </section>
   </div>
+  <section class="panel" id="convert-panel" aria-labelledby="convert-title">
+    <div class="panel-head">
+      <h3 id="convert-title">Convert to DataBeat OS 1.1</h3>
+      <button type="button" class="quiet small" data-manual-topic="conversion" hidden>? Manual</button>
+    </div>
+    <p class="hint">Open a bank or a Volca backup above, then review it. Convert writes a new bank file in the Studio pattern library; the original file is never changed. A memory waiting for a spacing is converted only after you choose one for each listed part.</p>
+    <div class="row">
+      <button type="button" id="convert-review">Review the loaded bank</button>
+    </div>
+    <div class="table-wrap"><table class="grid" id="convert-table">
+      <thead><tr><th scope="col">Memory</th><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Details and choices</th></tr></thead>
+      <tbody><tr><td colspan="4" class="hint">No review yet.</td></tr></tbody>
+    </table></div>
+    <div class="row">
+      <label class="grow">New bank name
+        <input type="text" id="convert-name" placeholder="e.g. tuesday-patterns-databeat-os-1.1" spellcheck="false">
+      </label>
+      <button type="button" class="primary" id="convert-run" disabled>Convert to a new bank</button>
+    </div>
+    <div class="summary" id="convert-summary" role="status"></div>
+    <h3>Korg factory patterns</h3>
+    <p class="hint">The Korg 1.42 updater holds two sets of ten factory patterns. Choose set 1 or set 2: Studio rebuilds that set as a new DataBeat OS 1.1 bank from your own Korg updater, the one added in Firmware or the updater file (.zip or .wav). VolcaStudio XL contains no Korg data.</p>
+    <div class="row">
+      <label>Set
+        <select id="factory-set" aria-label="Which set of Korg factory patterns to rebuild"><option value="">Choose a set…</option><option value="1">Set 1</option><option value="2">Set 2</option></select>
+      </label>
+      <label class="grow">New bank name
+        <input type="text" id="factory-name" placeholder="e.g. korg-factory-set-1" spellcheck="false">
+      </label>
+      <button type="button" id="factory-archive" disabled>Rebuild Korg factory patterns</button>
+      <label class="file-button">From the updater file…<input type="file" id="factory-upload" accept=".zip,.wav" aria-disabled="true"></label>
+    </div>
+  </section>
   <section class="panel">
     <h3>Inspector <span class="hint" id="bank-label"></span></h3>
     <div id="bank-view" class="bank-view"><p class="hint">No bank loaded. Reset + groove does not need one.</p></div>
@@ -385,7 +418,7 @@
 </section>
 
 <!-- GUIDE --------------------------------------------------------------- -->
-<section class="space" id="space-guide" data-title="Guide" hidden>
+<section class="space" id="space-guide" data-title="Guide &amp; manual" hidden>
   <header class="space-head">
     <h2>Guide <span>· the short version</span></h2>
     <p>Choose your samples → prepare the kit → transfer. Everything else is optional.</p>
@@ -425,6 +458,23 @@
       <p class="hint" id="storage-info"></p>
     </section>
   </div>
+  <section class="panel manual" id="manual" aria-labelledby="manual-title">
+    <div class="panel-head">
+      <h3 id="manual-title">Manual</h3>
+      <fieldset class="manual-language" id="manual-language">
+        <legend>Language</legend>
+        <label class="check" lang="en"><input type="radio" name="manual-language" value="en" checked> English</label>
+        <label class="check" lang="it"><input type="radio" name="manual-language" value="it"> Italiano</label>
+      </fieldset>
+      <label class="grow manual-search">Search the manual
+        <input type="search" id="manual-search" spellcheck="false" placeholder="e.g. spacing">
+      </label>
+    </div>
+    <div class="manual-body">
+      <nav class="manual-index" id="manual-index" aria-label="Manual chapters"><p class="hint">Loading the chapters…</p></nav>
+      <article class="manual-text" id="manual-text" tabindex="-1" aria-label="Manual chapter"><p class="hint">Choose a chapter.</p></article>
+    </div>
+  </section>
 </section>
 </main>
 </div>

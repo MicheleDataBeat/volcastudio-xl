@@ -65,7 +65,6 @@ def main():
                '--add-data', str(ROOT / 'docs/grooves.md') + os.pathsep + 'docs',
                '--add-data', str(ROOT / 'docs/tuning.md') + os.pathsep + 'docs',
                '--add-data', str(ROOT / 'docs/firmware.md') + os.pathsep + 'docs',
-               '--add-data', str(ROOT / 'docs/databeat-os-manual.md') + os.pathsep + 'docs',
                '--add-data', str(ROOT / 'docs/return-to-korg.md') + os.pathsep + 'docs',
                '--add-data', str(ROOT / 'docs/patterns.md') + os.pathsep + 'docs',
                '--add-data', str(ROOT / 'docs/pattern-audio.md') + os.pathsep + 'docs',
@@ -132,11 +131,15 @@ README_FIRST = """VolcaStudio XL Desktop App {version}
 
 Firmware: download the official Korg volca sample 1.42 updater
 (volcasample_updater_1_42.zip) from korg.com, then choose Firmware → Add Korg
-1.42 updater. Studio builds DataBeat OS 1.0 from it and checks the result.
-No firmware is included. Patterns use the DataBeat OS 1.0 pattern format.
-Groove templates are in Grooves.
-Guides in this download (desktop.md, firmware.md, patterns.md,
-databeat-os-manual.md and return-to-korg.md):
+1.42 updater. Studio builds DataBeat OS 1.1 from it and checks the result.
+No firmware is included. Patterns use the DataBeat OS 1.1 pattern format;
+Patterns → Convert to DataBeat OS 1.1 converts banks from DataBeat OS 1.0, the
+earlier XL firmware and the Korg firmware. Groove templates are in Grooves.
+The manual of VolcaStudio XL and DataBeat OS 1.1 is in the app: 05 / Manual.
+The manual is in English and Italian.
+Korg factory patterns come in two sets; rebuild Set 1 or Set 2 in Patterns.
+Guides in this download (desktop.md, firmware.md, patterns.md and
+return-to-korg.md):
 - Windows/Linux: _internal/docs/
 - macOS: VolcaStudio XL Desktop App.app/Contents/Resources/docs/
 All editions: https://github.com/MicheleDataBeat/volcastudio-xl-releases

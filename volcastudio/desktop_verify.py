@@ -30,14 +30,19 @@ def verify(window, app, output):
         checks['tuning_guide_bundled'] = True
         report['dependencies'] = {name: importlib.metadata.version(name) for name in
                                   ('PySide6', 'sounddevice', 'mido', 'python-rtmidi')}
-        if window.tabs.count() != 4:
+        if window.tabs.count() != 5:
             raise RuntimeError('Missing application section')
         for index in range(window.tabs.count()):
             window.tabs.setCurrentIndex(index)
             app.processEvents()
             if not window.grab().save(str(output / f'section-{index + 1}.png')):
                 raise RuntimeError('Could not save window rendering')
-        checks['four_sections_rendered'] = True
+        checks['five_sections_rendered'] = True
+        from .manual import check as check_manual
+        problems = check_manual()
+        if problems:
+            raise RuntimeError('Bundled manual: ' + '; '.join(problems[:5]))
+        checks['manual_bundled'] = True
         # A native/frozen end-to-end sample path, through actual FFmpeg and the
         # alignment dialog. Synthetic material only; no device discovery.
         import array
@@ -194,13 +199,14 @@ def verify(window, app, output):
             from .pattern_conversion import convert_pattern
             from .pattern_format import set_predictability, predictability, set_motion_value, motion_value
             source_pattern = set_predictability(blank_pattern('lumon-xl', 0), 1, tuple(range(16)))
-            for param, value in ((3, 255), (0, 37), (5, 2), (1, 16)):
+            for param, value in ((3, 255), (0, 165), (5, 130), (1, 144)):
                 source_pattern = set_motion_value(source_pattern, 1, 1, param, value)
+            # DataBeat OS 1.1 packs level, pan and pitch EG int motion: present values 128–255.
             source_pattern, issues = convert_pattern(source_pattern, firmware)  # exact fixture in this format
             if issues:
                 raise RuntimeError('Fixture conversion failed')
             pattern = apply_pattern(source_pattern, {1: template.id}, firmware=firmware)
-            if predictability(pattern, 1) != predictability(source_pattern, 1) or any(motion_value(pattern, 1, 1, param) != value for param, value in ((3, 255), (0, 37), (5, 2), (1, 16))):
+            if predictability(pattern, 1) != predictability(source_pattern, 1) or any(motion_value(pattern, 1, 1, param) != value for param, value in ((3, 255), (0, 165), (5, 130), (1, 144))):
                 raise RuntimeError('Groove application changed Predictability or recorded motion')
             bank = output / (firmware + '.vspatterns')
             save_bank(bank, [pattern])

@@ -17,13 +17,26 @@ from pathlib import Path
 from . import updater_codec as codec
 
 KORG_DOWNLOAD_PAGE = 'https://www.korg.com/us/support/download/software/0/370/1475/'
-# The only firmware patch Studio ships: DataBeat OS 1.0 (tools/make_lumon_patch.py).
-PATCH_FILE = Path(__file__).with_name('data') / 'firmware' / 'databeat-os-1.0.patch.json'
+# The only firmware patch Studio ships: DataBeat OS 1.1 (tools/make_lumon_patch.py).
+PATCH_FILE = Path(__file__).with_name('data') / 'firmware' / 'databeat-os-1.1.patch.json'
 # Pinned so a changed or damaged patch is never used under the release's name.
-PATCH_SHA256 = 'c1830ac872540859f97ead12e21ecc3dca25b8c405c93c718c2a79092de84149'
+PATCH_SHA256 = '5e7f59edb6cb512f58054a09fef4569c90dbeace16fec5ecf52171c214a74c30'
 PATCH_KIND = 'databeat-os-patch'
 MIN_COPY = 8
 MAX_UPDATER_BYTES = 64 * 1024 * 1024
+# The Korg factory patterns in the decoded Korg 1.42 image: two sets of ten
+# complete 2624-byte original Korg patterns, memory 1 to 10 one after the other.
+# Set 1 starts at FACTORY_PATTERNS_OFFSET and ends at 0x17020. Set 2 starts at
+# FACTORY_SET_2_OFFSET, 0x100 bytes after the end of set 1, and ends at 0x1d7a0.
+# DataBeat OS's own code starts at 0x109a0 and goes on to 0x1d780 since the second
+# ROM bank (tools/make_lumon_patch.py EXTENSION), so both sets are rebuilt from the
+# user's Korg updater (bank_conversion.factory_bank), never shipped.
+FACTORY_PATTERNS_OFFSET = 0x109a0
+FACTORY_SET_2_OFFSET = 0x17120
+FACTORY_PATTERN_COUNT = 10
+FACTORY_PATTERN_SIZE = 0xa40
+# Factory set number (as the apps show it) -> offset of its memory 1.
+FACTORY_SETS = {1: FACTORY_PATTERNS_OFFSET, 2: FACTORY_SET_2_OFFSET}
 
 _override = None
 
@@ -145,13 +158,21 @@ def literal_overlaps(operations, base, length=MIN_COPY):
 def read_updater(source, patch=None):
     """Return the exact Korg updater WAV from the downloaded zip or the WAV itself."""
     patch = patch or load_patch()
-    base = patch['base']
     source = Path(source).expanduser()
     if not source.is_file():
         raise BuildError(f'{source} is not a file')
     if source.stat().st_size > MAX_UPDATER_BYTES:
         raise BuildError('This file is too large to be the Korg volca sample updater')
-    raw = source.read_bytes()
+    return updater_wav(source.read_bytes(), patch)
+
+
+def updater_wav(raw, patch=None):
+    """Return the exact Korg updater WAV from the bytes of the downloaded zip or of the WAV itself."""
+    patch = patch or load_patch()
+    base = patch['base']
+    raw = bytes(raw)
+    if len(raw) > MAX_UPDATER_BYTES:
+        raise BuildError('This file is too large to be the Korg volca sample updater')
     if raw[:4] == b'PK\x03\x04':
         try:
             with zipfile.ZipFile(BytesIO(raw)) as archive:
@@ -170,6 +191,18 @@ def read_updater(source, patch=None):
                          f'({base["updater_wav"]}). Download {base["updater_zip"]} from Korg and '
                          'choose it unchanged.')
     return raw
+
+
+def korg_image(korg_wav, patch=None):
+    """The 128 KiB image of the exact Korg updater WAV, checked against the patch's pinned SHA-256 values."""
+    patch = patch or load_patch()
+    base = patch['base']
+    if _sha(korg_wav) != base['wav_sha256']:
+        raise BuildError('Unexpected Korg updater')
+    image = codec.decode(korg_wav).binary()
+    if _sha(image) != base['image_sha256']:
+        raise BuildError('The Korg updater decodes to an unexpected image')
+    return image
 
 
 def build(korg_wav, patch=None):
@@ -221,12 +254,28 @@ def dump_patch(patch):
     return text.encode()
 
 
-def synthetic_case(seed=7):
-    """A self-contained base updater and patch with no real firmware, for self-checks."""
+def synthetic_case(seed=7, factory_patterns=None, factory_set_2=None):
+    """A self-contained base updater and patch with no real firmware, for self-checks.
+
+    ``factory_patterns`` (set 1) and ``factory_set_2``: None leaves that factory
+    set's window empty (erased flash, 0xff), as before; otherwise ten synthetic
+    2624-byte payloads written there in memory order (set 1 from
+    FACTORY_PATTERNS_OFFSET, set 2 from FACTORY_SET_2_OFFSET), so that
+    factory_bank can be checked without Korg bytes. The 0x100 bytes between the
+    two sets stay erased.
+    """
     rng = random.Random(seed)
     base = bytearray(b'\xff' * codec.IMAGE_SIZE)
     for page in range(0, 160):
         base[page * 256:(page + 1) * 256] = bytes(rng.randrange(256) for _ in range(256))
+    for number, payloads in ((1, factory_patterns), (2, factory_set_2)):
+        if payloads is None:
+            continue
+        payloads = [bytes(data) for data in payloads]
+        if len(payloads) != FACTORY_PATTERN_COUNT or any(len(data) != FACTORY_PATTERN_SIZE for data in payloads):
+            raise BuildError(f'Synthetic factory patterns of set {number} must be ten 2624-byte payloads')
+        start = FACTORY_SETS[number]
+        base[start:start + FACTORY_PATTERN_COUNT * FACTORY_PATTERN_SIZE] = b''.join(payloads)
     target = bytearray(base)
     for offset in range(0x400, 0x8000, 0x777):
         target[offset:offset + 40] = bytes(rng.randrange(256) for _ in range(40))

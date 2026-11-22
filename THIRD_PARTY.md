@@ -59,7 +59,7 @@ updater. The user downloads Korg's official *volca sample System Updater 1.42*
 (`volcasample_updater_1_42.zip`) from Korg under Korg's software licence
 agreement. Korg retains all rights in its firmware and documentation.
 
-`volcastudio/data/firmware/databeat-os-1.0.patch.json` holds only DataBeat
+`volcastudio/data/firmware/databeat-os-1.1.patch.json` holds only DataBeat
 OS's own bytes and instructions to copy bytes from the user's Korg image. No
 span of 8 or more bytes of Korg's image appears in its literal data, which is
 checked in every release build against Korg's updater. On the user's computer,
